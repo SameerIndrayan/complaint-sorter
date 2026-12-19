@@ -135,13 +135,13 @@
     "n": 100,
     "causes": {
       "both_products": {
-        "count": 20,
-        "share": 0.2,
+        "count": 21,
+        "share": 0.21,
         "ci95": [
-          0.1333659225590988,
-          0.28883096192650237
+          0.14165549531645788,
+          0.2998014930196232
         ],
-        "median_confidence": 0.58565
+        "median_confidence": 0.5817
       },
       "shared_issue": {
         "count": 4,
@@ -162,13 +162,13 @@
         "median_confidence": 0.66015
       },
       "third_product": {
-        "count": 7,
-        "share": 0.07,
+        "count": 6,
+        "share": 0.06,
         "ci95": [
-          0.034318824364064096,
-          0.13749671006529757
+          0.02778574526665662,
+          0.12476968531222507
         ],
-        "median_confidence": 0.4963
+        "median_confidence": 0.54805
       },
       "redaction": {
         "count": 7,
@@ -200,7 +200,7 @@
     },
     "cause_vs_tags": {
       "both_products": {
-        "rows": 20,
+        "rows": 21,
         "taxonomy_drift": 10,
         "heavy_redaction": 4,
         "multi_product": 7,
@@ -221,7 +221,7 @@
         "near_duplicate_issue": 0
       },
       "third_product": {
-        "rows": 7,
+        "rows": 6,
         "taxonomy_drift": 3,
         "heavy_redaction": 0,
         "multi_product": 0,
@@ -284,8 +284,7 @@
         "predicted": "money_transfer",
         "count": 4,
         "causes": {
-          "both_products": 2,
-          "third_product": 1,
+          "both_products": 3,
           "model_miss": 1
         }
       },

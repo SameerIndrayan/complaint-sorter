@@ -1,0 +1,84 @@
+{
+  "model": "tfidf_svm_calibrated",
+  "redaction_mode": "mask",
+  "classifier": "svm_calibrated",
+  "features": "word+char",
+  "alpha": 2.0,
+  "split": {
+    "train": {
+      "rows": 20,
+      "first": "2020-01-01",
+      "last": "2023-06-30"
+    },
+    "val": {
+      "rows": 6,
+      "first": "2023-07-01",
+      "last": "2023-09-30"
+    },
+    "test": {
+      "rows": 12,
+      "first": "2023-10-01",
+      "last": "2024-02-07"
+    }
+  },
+  "train_seconds": 10.0,
+  "val": {
+    "n": 6,
+    "accuracy": 0.8333333333333334,
+    "macro_f1": 0.8,
+    "weighted_f1": 0.8,
+    "top3_accuracy": 1.0
+  },
+  "test": {
+    "n": 12,
+    "accuracy": 0.75,
+    "macro_f1": 0.7579365079365079,
+    "weighted_f1": 0.74,
+    "per_class": [
+      {
+        "class": "a",
+        "precision": 0.75,
+        "recall": 0.6,
+        "f1": 0.6666666666666666,
+        "support": 5
+      },
+      {
+        "class": "b",
+        "precision": 0.75,
+        "recall": 0.75,
+        "f1": 0.75,
+        "support": 4
+      },
+      {
+        "class": "c",
+        "precision": 0.75,
+        "recall": 1.0,
+        "f1": 0.8571428571428571,
+        "support": 3
+      }
+    ],
+    "labels": [
+      "a",
+      "b",
+      "c"
+    ],
+    "confusion": [
+      [
+        3,
+        1,
+        1
+      ],
+      [
+        1,
+        3,
+        0
+      ],
+      [
+        0,
+        0,
+        3
+      ]
+    ],
+    "top3_accuracy": 0.9166666666666666
+  }
+}

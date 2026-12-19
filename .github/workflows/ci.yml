@@ -43,3 +43,6 @@ jobs:
 
       - name: rule tags on the test window errors
         run: python -m complaint_sorter.errors --models tfidf --results /tmp/baseline_product.json --out /tmp/errors.json  # hand label summary only if the retrained model gives the same errors, a warning otherwise
+
+      - name: findings report matches the committed results
+        run: python -m complaint_sorter.report --check  # fails if docs/FINDINGS.md was edited by hand or not rerun after a results change

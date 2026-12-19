@@ -1,0 +1,4 @@
+complaint_id,date_received,product,issue,true_class,predicted,confidence,taxonomy_drift,heavy_redaction,multi_product,near_duplicate_issue,bert_predicted,cause,note
+101,2023-10-02,A product,Some issue,a,b,0.8,False,True,False,False,b,filed_elsewhere,"all about b, filed as a"
+102,2023-11-05,A product,Some issue,a,c,0.4,True,True,False,True,a,vague,too short to tell
+103,2024-01-09,B product,Other issue,b,a,0.5,False,False,False,False,b,model_miss,clearly b.

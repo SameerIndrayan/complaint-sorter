@@ -1,0 +1,170 @@
+{
+  "models": {
+    "tfidf": {
+      "n": 12,
+      "accuracy": 0.75,
+      "mean_confidence": 0.6,
+      "overconfidence": -0.15,
+      "ece": {
+        "10": 0.15
+      },
+      "brier": 0.4,
+      "log_loss": 0.9,
+      "bins_10": [
+        {
+          "low": 0.0,
+          "high": 0.1,
+          "count": 0,
+          "mean_confidence": null,
+          "accuracy": null
+        },
+        {
+          "low": 0.1,
+          "high": 0.2,
+          "count": 0,
+          "mean_confidence": null,
+          "accuracy": null
+        },
+        {
+          "low": 0.2,
+          "high": 0.3,
+          "count": 0,
+          "mean_confidence": null,
+          "accuracy": null
+        },
+        {
+          "low": 0.3,
+          "high": 0.4,
+          "count": 0,
+          "mean_confidence": null,
+          "accuracy": null
+        },
+        {
+          "low": 0.4,
+          "high": 0.5,
+          "count": 0,
+          "mean_confidence": null,
+          "accuracy": null
+        },
+        {
+          "low": 0.5,
+          "high": 0.6,
+          "count": 4,
+          "mean_confidence": 0.55,
+          "accuracy": 0.5
+        },
+        {
+          "low": 0.6,
+          "high": 0.7,
+          "count": 8,
+          "mean_confidence": 0.625,
+          "accuracy": 0.875
+        },
+        {
+          "low": 0.7,
+          "high": 0.8,
+          "count": 0,
+          "mean_confidence": null,
+          "accuracy": null
+        },
+        {
+          "low": 0.8,
+          "high": 0.9,
+          "count": 0,
+          "mean_confidence": null,
+          "accuracy": null
+        },
+        {
+          "low": 0.9,
+          "high": 1.0,
+          "count": 0,
+          "mean_confidence": null,
+          "accuracy": null
+        }
+      ]
+    },
+    "bert": {
+      "n": 12,
+      "accuracy": 0.75,
+      "mean_confidence": 0.85,
+      "overconfidence": 0.1,
+      "ece": {
+        "10": 0.1
+      },
+      "brier": 0.35,
+      "log_loss": 0.8,
+      "bins_10": [
+        {
+          "low": 0.0,
+          "high": 0.1,
+          "count": 0,
+          "mean_confidence": null,
+          "accuracy": null
+        },
+        {
+          "low": 0.1,
+          "high": 0.2,
+          "count": 0,
+          "mean_confidence": null,
+          "accuracy": null
+        },
+        {
+          "low": 0.2,
+          "high": 0.3,
+          "count": 0,
+          "mean_confidence": null,
+          "accuracy": null
+        },
+        {
+          "low": 0.3,
+          "high": 0.4,
+          "count": 0,
+          "mean_confidence": null,
+          "accuracy": null
+        },
+        {
+          "low": 0.4,
+          "high": 0.5,
+          "count": 0,
+          "mean_confidence": null,
+          "accuracy": null
+        },
+        {
+          "low": 0.5,
+          "high": 0.6,
+          "count": 0,
+          "mean_confidence": null,
+          "accuracy": null
+        },
+        {
+          "low": 0.6,
+          "high": 0.7,
+          "count": 0,
+          "mean_confidence": null,
+          "accuracy": null
+        },
+        {
+          "low": 0.7,
+          "high": 0.8,
+          "count": 0,
+          "mean_confidence": null,
+          "accuracy": null
+        },
+        {
+          "low": 0.8,
+          "high": 0.9,
+          "count": 4,
+          "mean_confidence": 0.85,
+          "accuracy": 0.5
+        },
+        {
+          "low": 0.9,
+          "high": 1.0,
+          "count": 8,
+          "mean_confidence": 0.95,
+          "accuracy": 0.875
+        }
+      ]
+    }
+  }
+}

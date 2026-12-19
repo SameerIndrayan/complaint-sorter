@@ -1,0 +1,36 @@
+{
+  "a": "tfidf",
+  "b": "bert",
+  "test_rows": 12,
+  "bootstrap": {
+    "n": 12,
+    "n_boot": 1000,
+    "seed": 0,
+    "level": 0.95,
+    "a": {
+      "point": 0.7579365079365079,
+      "low": 0.55,
+      "high": 0.95
+    },
+    "b": {
+      "point": 0.7428571428571429,
+      "low": 0.5,
+      "high": 0.9
+    },
+    "diff": {
+      "point": 0.015079365079365026,
+      "low": -0.05,
+      "high": 0.08,
+      "share_a_better": 0.6,
+      "share_b_better": 0.4,
+      "share_tied": 0.0
+    }
+  },
+  "paired_counts": {
+    "both_right": 7,
+    "only_a_right": 2,
+    "only_b_right": 2,
+    "both_wrong": 1,
+    "same_prediction": 8
+  }
+}
