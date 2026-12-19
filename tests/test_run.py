@@ -1,8 +1,11 @@
+import json
+
 import pandas as pd
 import pytest
 
+from complaint_sorter.issue_model import IssueRouter
 from complaint_sorter.labels import CLASSES
-from complaint_sorter.run import format_table, load_extract, train_and_evaluate
+from complaint_sorter.run import format_table, load_extract, main, train_and_evaluate
 
 
 @pytest.fixture(scope="module")
@@ -50,3 +53,20 @@ def test_format_table_has_every_class(small_run):
     for c in CLASSES:
         assert f"| {c} |" in table
     assert table.splitlines()[-1].startswith("| macro f1 |")
+
+
+def test_main_writes_product_and_issue_results(small_run, extract, tmp_path):
+    d = extract["date_received"]
+    window = pd.cut(pd.to_datetime(d), pd.to_datetime(["2019-12-31", "2023-06-30", "2023-09-30", "2024-02-09"]), labels=False)
+    small = extract.assign(_w=window).groupby(["_w", "product_class"], group_keys=False).head(25).drop(columns=["_w", "product_class"])
+    data = tmp_path / "small.csv.gz"
+    small.to_csv(data, index=False)
+    main(["--data", str(data), "--tuning", str(tmp_path / "none.json"),  # no tuning file so the fixed default is used
+          "--model-out", str(tmp_path / "m.joblib"), "--results", str(tmp_path / "p.json"),
+          "--issue-model-out", str(tmp_path / "i.joblib"), "--issue-results", str(tmp_path / "i.json")])
+    issue = json.loads((tmp_path / "i.json").read_text())
+    product = json.loads((tmp_path / "p.json").read_text())
+    assert issue["test"]["true_product"]["n"] == product["test"]["n"]  # no extract row has a dropped issue
+    assert issue["test"]["predicted_product"]["product_accuracy"] == product["test"]["accuracy"]  # same product model
+    assert len(issue["grid"]) == 8
+    assert IssueRouter.load(tmp_path / "i.joblib").products == sorted(CLASSES)
