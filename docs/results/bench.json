@@ -1,22 +1,46 @@
 {
-  "model": "tfidf_svm_calibrated",
   "data": "data/extract/complaints_sample.csv.gz",
   "test_rows": 1190,
-  "test_macro_f1": 0.7514575691256983,
-  "test_accuracy": 0.7487394957983193,
-  "test_top3_accuracy": 0.9201680672268907,
-  "train_seconds": 12.629308250034228,
-  "single_latency": {
-    "p50_ms": 2.1617505117319524,
-    "p95_ms": 3.884672961430626,
-    "mean_ms": 2.320744029711932,
-    "n": 300
+  "single_n": 300,
+  "repeats": 3,
+  "models": {
+    "tfidf": {
+      "model": "tfidf_svm_calibrated",
+      "redaction_mode": "mask",
+      "test_macro_f1": 0.7514575691256983,
+      "test_accuracy": 0.7487394957983193,
+      "test_top3_accuracy": 0.9201680672268907,
+      "train_seconds": 12.629308250034228,
+      "single_latency": {
+        "p50_ms": 2.178103488404304,
+        "p95_ms": 4.02539546485059,
+        "mean_ms": 2.4120886204764247,
+        "n": 300
+      },
+      "batch_per_second": 1589.551879379295
+    },
+    "bert": {
+      "model": "bert_small",
+      "redaction_mode": "mask",
+      "test_macro_f1": 0.7432556454164589,
+      "test_accuracy": 0.7403361344537815,
+      "test_top3_accuracy": 0.9210084033613445,
+      "train_seconds": 378.3107145410031,
+      "single_latency": {
+        "p50_ms": 7.04049994237721,
+        "p95_ms": 8.592447824776173,
+        "mean_ms": 5.97783565792876,
+        "n": 300
+      },
+      "batch_per_second": 1105.8731855868475
+    }
   },
-  "batch_per_second": 1545.85071091976,
   "machine": {
     "python": "3.12.14",
     "system": "Darwin",
     "arch": "arm64",
-    "cpus": 28
+    "cpus": 28,
+    "torch": "2.16.0",
+    "torch_threads": 20
   }
 }
