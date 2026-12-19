@@ -20,7 +20,7 @@
     "Streamlit"
   ],
   "bullets": [
-    "Built a CFPB complaint router in scikit-learn: tuned TF-IDF + calibrated SVM, 0.751 macro-F1 on forward time split"
+    "Built a CFPB complaint router (TF-IDF + calibrated SVM): 0.751 macro-F1 on newest months vs 0.793 on a random split"
   ],
   "summary": {
     "what": "A text classifier that routes consumer finance complaints from the public CFPB database to a product queue, tested forward in time on the newest months, with a Streamlit chat page to try a complaint.",

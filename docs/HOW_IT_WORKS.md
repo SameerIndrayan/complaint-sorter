@@ -51,6 +51,17 @@ A random split puts complaints from the same week into both train and test. They
 
 The test checks that the last training date is before the first test date and that no complaint id is in two windows.
 
+**How much does this matter? (`splitgap.py`)** Instead of just saying a random split flatters the model, we measure it. `splitgap.py` takes the same 10,190 complaints, shuffles them, and deals them into train, validation and test windows of exactly the same sizes (8,400, 600, 1,190). The split is stratified, meaning each window gets the same class mix as the whole pool. Then it trains the same model with the same settings and scores the random test window. It does this 5 times with different random seeds, so we can see how much the number moves by luck alone.
+
+| | test macro F1 |
+|---|---|
+| time split | 0.751 |
+| random split, 5 seeds | 0.784 to 0.800, mean 0.793 |
+
+The random split reports about 0.04 more macro F1. The seeds differ from each other by a standard deviation of only 0.006, so this is a real gap, not luck. Nearly all of it is in two classes, credit reporting (+0.14) and debt collection (+0.14).
+
+A natural guess is the 2023 product rename: 40 percent of the time-split test complaints use a product name the model never saw in training. But we checked, and those complaints are scored as well as the others (accuracy 0.754 vs 0.745). The model only ever sees the narrative text, not the product name, so the rename does not hurt it directly. The gap is more likely drift in the text itself: what people complain about and how they write it changes from month to month, and a random split hides that by letting the model train on complaints from the very weeks it is tested on.
+
 ## 5. TF-IDF features (`baseline.py`)
 
 A model needs numbers, not text. TF-IDF turns each complaint into a long, mostly-zero vector with one slot per word or phrase:

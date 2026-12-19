@@ -2,7 +2,6 @@
 
 The first session built the foundation on `main`: the data fetch script and committed extract, the label map, cleaning, the time split, the TF-IDF baseline, metrics, the benchmark, the Streamlit chat page, tests and CI. Everything below comes next, one pull request per item, in this order.
 
-3. **Show how much a random split inflates the scores**: Score the baseline on a random split with the same window sizes as the time split (split.random_split already exists) and report the gap.
 4. **Map CFPB issue names across taxonomy changes**: Add an issue table to labels.py that maps old and new CFPB issue names to stable issue classes within each product (for example 'Cont'd attempts collect debt not owed' and 'Attempts to collect debt not owed').
 5. **Predict issue within the predicted product**: Train one TF-IDF issue classifier per product class and report top-1 and top-3 issue accuracy on the test window, both with the true product and with the predicted product.
 6. **Fine-tune a small BERT on CPU**: Add transformer.py that fine-tunes google/bert_uncased_L-4_H-256_A-4 (Apache-2.0, anonymous download) with Hugging Face transformers and PyTorch CPU on a capped training sample, with max length 256 and a fixed seed, and records training time.
@@ -34,3 +33,4 @@ The first session built the foundation on `main`: the data fetch script and comm
 
 - Tuned the TF-IDF baseline on the validation window (`tune.py`). The calibrated linear SVM on word+char features won and is now what `run.py` trains.
 - Measured the XXXX redaction ablation (`ablation.py`). Keep, mask and drop are within 0.0014 test macro F1, so mask stays the default.
+- Measured how much a random split inflates the scores (`splitgap.py`). Random splits of the same sizes score 0.793 test macro F1 on average against 0.751 on the time split.

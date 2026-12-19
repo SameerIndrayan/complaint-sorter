@@ -13,14 +13,14 @@ A consumer finance operations or compliance analytics team gets thousands of fre
 1. Is a cheap TF-IDF linear model good enough, or is a small fine-tuned transformer worth its extra cost?
 2. Where does each model go wrong, and why?
 
-Random train/test splits make text models look better than they are, because complaints from the same week share wording, companies and events. Here the models train on older complaints and are tested on the newest months only. The CFPB also renamed several products in 2023, so the test window uses product names the training data never saw. That drift is part of the problem, not noise to clean away.
+Random train/test splits make text models look better than they are, because complaints from the same week share wording, companies and events. On this data a random split reports 0.793 macro F1 for a model that gets 0.751 on newer complaints (measured below). Here the models train on older complaints and are tested on the newest months only. The CFPB also renamed several products in 2023, so the test window uses product names the training data never saw. That drift is part of the problem, not noise to clean away.
 
 ## Approach
 
 - **Data**: real CFPB complaints with consumer narratives, 2020-01-01 to 2024-02-09. The live CFPB file no longer includes narratives, so the project reads the February 2024 CFPB export from a public CC0 mirror. Details, licence and retrieval date are in [docs/DATA.md](docs/DATA.md).
 - **Labels**: 21 raw CFPB product names, from three generations of the CFPB taxonomy, map to 10 stable classes (`labels.py`). Some old products are split by sub-product, for example prepaid cards inside the old "Credit card or prepaid card".
 - **Cleaning**: the CFPB replaces names and numbers with `XXXX`, dates with `XX/XX/XXXX` and wraps amounts as `{$250.00}`. `clean.py` can keep, mask or drop these placeholders. `ablation.py` trains the baseline once per mode on the same rows to measure the effect (results below).
-- **Split**: train 2020-01-01 to 2023-06-30, validation 2023-07-01 to 2023-09-30, test 2023-10-01 to 2024-02-09.
+- **Split**: train 2020-01-01 to 2023-06-30, validation 2023-07-01 to 2023-09-30, test 2023-10-01 to 2024-02-09. `splitgap.py` also scores the same model on random splits of the same sizes to measure how much a random split would flatter it (results below).
 - **Baseline**: TF-IDF on word 1-2 grams and character 3-5 grams, then a class-weighted linear model. It gives probabilities, a top-3 list and the words that pushed a complaint toward its class.
 - **Tuning**: `tune.py` tries 20 settings (logistic regression or a linear SVM with sigmoid probability calibration, word-only or word+char features, five regularisation strengths each). Each is trained on the train window and scored on the validation window. The test window is dropped before tuning starts, and a test checks that no test complaint is ever read. `run.py` then trains the setting with the best validation macro F1.
 - **Metrics**: per-class precision, recall and F1, macro and weighted F1, top-3 accuracy and the confusion matrix. They are computed from the confusion matrix in `evaluate.py` and checked against a matrix worked out by hand.
@@ -37,6 +37,7 @@ flowchart LR
     L --> C[clean.py<br/>XXXX keep / mask / drop]
     C --> S[split.py<br/>train, val, test by date]
     S --> AB[ablation.py<br/>keep vs mask vs drop]
+    S --> SG[splitgap.py<br/>time vs random split]
     S --> TU[tune.py<br/>pick setting on validation]
     TU --> B[baseline.py<br/>TF-IDF + calibrated linear SVM]
     S --> B
@@ -60,6 +61,7 @@ python -m complaint_sorter.tune
 python -m complaint_sorter.run
 python -m complaint_sorter.bench
 python -m complaint_sorter.ablation
+python -m complaint_sorter.splitgap
 ```
 
 ### Tuning on the validation window
@@ -108,6 +110,37 @@ Per class on the test window, tuned model:
 
 The two largest confusions in the test window are debt collection complaints predicted as credit reporting (35 of 120) and money transfer complaints predicted as checking or savings (29 of 120). Both make sense: many debt collection complaints are really about a collection showing on a credit report, and many payment app complaints are about money leaving a bank account. A written error analysis on real examples is the next step.
 
+### Random split vs time split
+
+`python -m complaint_sorter.splitgap` takes the 10,190 complaints the time split uses and deals them out at random into train, validation and test windows of the same sizes (8,400, 600 and 1,190), stratified on the class. It trains the tuned setting (calibrated linear SVM, word+char, alpha 2, mask) on the random train window and scores the random test window. This is repeated with 5 seeds. The time split model is trained and scored by the same code.
+
+| metric (test window) | time split | random split, mean of 5 seeds | random split range | gap (random minus time) |
+|---|---|---|---|---|
+| macro F1 | 0.751 | 0.793 | 0.784 to 0.800 | +0.041 |
+| accuracy | 0.749 | 0.792 | 0.784 to 0.798 | +0.044 |
+| top-3 accuracy | 0.920 | 0.941 | 0.933 to 0.950 | +0.021 |
+
+A random split would report about 0.79 macro F1 for a model that gets 0.75 on complaints newer than its training data. The gap is not seed noise: the 5 random seeds have a standard deviation of 0.006, and even the worst seed is 0.033 above the time split. A test checks that the random windows have the same sizes as the time windows and are drawn from exactly the same complaints.
+
+Per-class test F1 shows where the gap comes from:
+
+| class | time split | random split, mean of 5 seeds | gap |
+|---|---|---|---|
+| credit_reporting | 0.652 | 0.793 | +0.141 |
+| debt_collection | 0.617 | 0.754 | +0.137 |
+| money_transfer | 0.710 | 0.790 | +0.080 |
+| vehicle_loan | 0.733 | 0.788 | +0.055 |
+| credit_card | 0.723 | 0.758 | +0.035 |
+| checking_savings | 0.702 | 0.718 | +0.016 |
+| mortgage | 0.897 | 0.907 | +0.010 |
+| student_loan | 0.930 | 0.922 | -0.009 |
+| personal_loan | 0.689 | 0.679 | -0.010 |
+| prepaid_card | 0.862 | 0.821 | -0.041 |
+
+Most of it is in credit reporting and debt collection, the pair the time-split model mixes up most. The 2023 CFPB rename is not the reason. In the time test window 40.3 percent of complaints were filed under a product name that never appears in the training window (0 percent in every random split), but those complaints are not the hard ones: accuracy is 0.754 on the 480 complaints with a new name and 0.745 on the 710 with a name seen in training. Debt collection kept its name and is the weakest class. So the gap looks like drift in what people write about and how, which a random split hides by putting complaints from the newest months into training. Three classes score a little lower on the random split. Their changes are within about 0.04, which is about the per-class spread between seeds.
+
+On the validation window the order flips: the time split scores 0.800 and the random splits 0.785 on average. That is expected, because the tuned setting was picked on the time split's validation window, so that number is flattered. Every number is in [docs/results/split_gap.json](docs/results/split_gap.json).
+
 ### Redaction ablation: keep vs mask vs drop
 
 `python -m complaint_sorter.ablation` trains the tuned setting (calibrated linear SVM, word+char, alpha 2) three times, once per redaction mode, and scores each on the validation and test windows. Only the text cleaning changes. The split is by date, so every mode sees the same complaints, and a test checks that the sorted complaint ids of each window hash to the same value in all three runs.
@@ -137,7 +170,7 @@ Per-class F1 on the test window:
 
 The three modes are within 0.0014 test macro F1 of each other, so on this extract the redaction mode makes no real difference. A paired count on the 1,190 test complaints says the same: against mask, keep changes 24 predictions, gets 8 right that mask got wrong and 7 wrong that mask got right; drop changes 14 predictions, 6 each way. A likely reason: placeholders are in 76 to 90 percent of the complaints of every class in the extract, so a placeholder token gets a low IDF weight and says little about the class, whatever it is called. Mask stays the default. The tuned setting was picked with mask, which if anything favours mask, and it still did not come out ahead. One training narrative is empty after drop because it was only placeholders. All numbers are in [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json).
 
-Raw numbers: [docs/results/tuning.json](docs/results/tuning.json), [docs/results/baseline_product.json](docs/results/baseline_product.json), [docs/results/bench.json](docs/results/bench.json) and [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json).
+Raw numbers: [docs/results/tuning.json](docs/results/tuning.json), [docs/results/baseline_product.json](docs/results/baseline_product.json), [docs/results/bench.json](docs/results/bench.json), [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json) and [docs/results/split_gap.json](docs/results/split_gap.json).
 
 ## How to run
 
@@ -154,6 +187,7 @@ python -m complaint_sorter.tune          # try 20 settings on the validation win
 python -m complaint_sorter.run           # train the chosen setting and score it on the test window
 python -m complaint_sorter.bench         # latency and throughput of the saved model
 python -m complaint_sorter.ablation      # keep vs mask vs drop on the same rows, about 1 minute here
+python -m complaint_sorter.splitgap      # time split vs 5 random splits of the same sizes, about 1.5 minutes here
 streamlit run app/streamlit_app.py       # chat page at http://localhost:8501
 ```
 
