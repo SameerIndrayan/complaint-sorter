@@ -25,7 +25,7 @@ The mirror is a straight copy of the CFPB export pulled in February 2024, when n
 python -m complaint_sorter.fetch
 ```
 
-1. Downloads the three parquet shards (about 905 MB) into `data/raw/` (git ignored), skipping shards already there.
+1. Downloads the three parquet shards (about 906 MB) into `data/raw/` (git ignored), skipping shards already there.
 2. Keeps complaints received from 2020-01-01 to 2024-02-09 (1,196,261 rows).
 3. Maps each raw product name to one of 10 stable classes (`complaint_sorter/labels.py`) and drops the two products with no class ("Other financial service", "Debt or credit management") and the credit repair sub-product.
 4. Takes at most 60 complaints per class per calendar quarter, with a fixed seed (7).
