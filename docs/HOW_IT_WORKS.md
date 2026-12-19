@@ -212,12 +212,19 @@ After 4 epochs the best copy is loaded back, and only then is the test window sc
 
 ## 11. Benchmark (`bench.py`)
 
-`bench.py` loads the saved model and the test window and measures:
+Accuracy is half of the TF-IDF vs BERT question. The other half is cost: how long a model takes to train, and how long it takes to answer. `bench.py` loads both saved models and the test window and measures, for each:
 
-- latency for one complaint at a time (as in the app): median (p50) and 95th percentile (p95) in milliseconds
-- throughput when the whole test window is scored at once, in complaints per second
+- latency for one complaint at a time (as in the app): median (p50) and 95th percentile (p95) in milliseconds. The p95 is the time 95 percent of calls finish within, so it shows the slow calls the median hides
+- throughput when the whole test window is scored in one call, in complaints per second
+- training time, read from the result file the training run wrote
 
-It writes `docs/results/bench.json`, and the README table is copied from that file.
+**One timing code for both models.** The two models are different kinds of objects, a scikit-learn pipeline and a PyTorch network, but both have a `top_k(texts, k)` method. The timers only call that method, so the same code times both and neither gets a different stopwatch. Five warmup calls come first, because the first calls pay one-off costs such as memory allocation. For throughput the whole window is scored three times and the fastest pass counts, since slower passes are mostly the computer doing something else at the same time.
+
+**Testing a stopwatch.** Real times change from run to run, so a test cannot check them exactly. The tests hand the timers a fake clock and a fake model that moves the clock forward by 1 ms per word. Then the answers are known by hand: texts of 1, 2, 3 and 4 words take 1, 2, 3 and 4 ms, the median is 2.5 ms, and 4 texts in 10 ms is 400 per second.
+
+**What it found.** On 20 PyTorch threads BERT takes 7.04 ms per complaint against 2.18 ms for TF-IDF, and scores 1,106 complaints per second in batch against 1,590. Training is 378 s against 12.6 s, 30 times longer. With PyTorch on 1 thread, BERT is faster for one complaint (3.85 ms), because one complaint is too little work to share between 20 threads, but its batch speed falls to 442 per second. TF-IDF does not use PyTorch, so it stays at about 2.1 ms and 1,580 per second. At a few milliseconds both are fast enough for a person pasting one complaint, so the real cost gap is in training and retraining.
+
+It writes `docs/results/bench.json` (and `docs/results/bench_1_thread.json` for the 1 thread run), and the README table is copied from what it prints.
 
 ## 12. The app (`predict.py`, `app/streamlit_app.py`)
 
@@ -225,4 +232,4 @@ It writes `docs/results/bench.json`, and the README table is copied from that fi
 
 ## What is not built yet
 
-Timing the BERT model in `bench.py`, the calibration curve, bootstrap confidence intervals and the written error analysis. The app still uses only the TF-IDF models. They are listed in order in [ROADMAP.md](ROADMAP.md).
+The calibration curve, bootstrap confidence intervals and the written error analysis. The app still uses only the TF-IDF models. They are listed in order in [ROADMAP.md](ROADMAP.md).

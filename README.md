@@ -26,9 +26,10 @@ Random train/test splits make text models look better than they are, because com
 - **Tuning**: `tune.py` tries 20 settings (logistic regression or a linear SVM with sigmoid probability calibration, word-only or word+char features, five regularisation strengths each). Each is trained on the train window and scored on the validation window. The test window is dropped before tuning starts, and a test checks that no test complaint is ever read. `run.py` then trains the setting with the best validation macro F1.
 - **Issue model**: `issue_model.py` trains one TF-IDF logistic regression per product class on the stable issues. The product model picks the product, then that product's issue model picks the issue. The setting (regularisation and class weighting) is picked on the validation window. Issue accuracy is reported with the true product and with the predicted product (results below).
 - **Small BERT**: `transformer.py` fine-tunes `google/bert_uncased_L-4_H-256_A-4` (4 layers, 256 hidden, about 11 million parameters) on CPU with PyTorch. Same cleaned text and windows as the baseline, complaints cut to 256 tokens, at most 1000 training complaints per class, 4 epochs, seed 0, and the epoch with the best validation macro F1 is kept (results below).
+- **Cost**: `bench.py` times both saved models with the same code: latency for one complaint at a time (p50 and p95), batch throughput on the whole test window, and the training time each run recorded (results below).
 - **Metrics**: per-class precision, recall and F1, macro and weighted F1, top-3 accuracy and the confusion matrix. They are computed from the confusion matrix in `evaluate.py` and checked against a matrix worked out by hand.
 
-Timing the BERT model next to the baseline, the error analysis and the findings report are planned next. See [docs/ROADMAP.md](docs/ROADMAP.md).
+The bootstrap interval on the gap between the two models, the error analysis and the findings report are planned next. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Architecture
 
@@ -53,9 +54,10 @@ flowchart LR
     IM --> P
     B --> P[predict.py]
     P --> A[app/streamlit_app.py<br/>chat page]
-    B --> K[bench.py<br/>latency, throughput]
+    B --> K[bench.py<br/>latency, throughput, train time]
     S --> T[transformer.py<br/>small BERT on CPU]
     T --> E
+    T --> K
     E -. planned .-> ER[errors.py and report.py]
 ```
 
@@ -97,8 +99,8 @@ The chosen setting is the calibrated linear SVM on word+char features with alpha
 | top-3 accuracy | 0.920 | 0.923 |
 | validation window macro F1 | 0.800 | 0.781 |
 | training time | 12.6 s | 21.5 s |
-| latency, one complaint at a time, p50 / p95 | 2.16 ms / 3.88 ms | 0.96 ms / 2.31 ms |
-| batch throughput | 1,546 complaints/s | 1,656 complaints/s |
+| latency, one complaint at a time, p50 / p95 | 2.18 ms / 4.03 ms | 0.96 ms / 2.31 ms |
+| batch throughput | 1,590 complaints/s | 1,656 complaints/s |
 
 Tuning moved test macro F1 up by 0.006, much less than the 0.019 gain on validation. Part of the validation gain was picking the best of 20 on the same 600 complaints. Top-3 accuracy fell slightly. One complaint takes about twice as long because the calibrated model averages three SVMs, one per calibration fold. That is still a few milliseconds.
 
@@ -155,6 +157,31 @@ On this extract the small BERT does not beat TF-IDF: 0.008 lower macro F1 for ab
 Two things hold BERT back here. 36.5 percent of the training complaints are longer than 256 tokens and lose their end, while TF-IDF reads everything. And 840 complaints per class is not much for fine-tuning. Validation macro F1 was still rising at epoch 4 (0.703, 0.731, 0.762, 0.766), so an 8 epoch run was tried too: its best validation score was 0.767 at epoch 6, only 0.0016 higher, for twice the time, so 4 epochs stays the default ([docs/results/bert_product_8_epochs.json](docs/results/bert_product_8_epochs.json)).
 
 The weights come from the Hugging Face repo at a pinned commit that holds them as `model.safetensors` (the main branch only has the old pickle format). Training ran on 20 PyTorch threads on the same Apple arm64 machine as the other timings. All numbers are in [docs/results/bert_product.json](docs/results/bert_product.json).
+
+### Cost: training and scoring time, both models
+
+`python -m complaint_sorter.bench` loads both saved models and times them with the same code on the 1,190 test complaints. Latency is one complaint per call, as in the chat page: 5 warmup calls, then the first 300 test complaints one by one. Throughput is the whole test window in one call (BERT splits it into batches of 64 inside), best of 3 passes. Training time is what `run.py` and `transformer.py` measured when the models were trained. From [docs/results/bench.json](docs/results/bench.json), PyTorch on its default 20 threads:
+
+| metric (test window) | tuned TF-IDF SVM | small BERT |
+|---|---|---|
+| macro F1 | **0.751** | 0.743 |
+| accuracy | **0.749** | 0.740 |
+| top-3 accuracy | 0.920 | **0.921** |
+| training time | **12.6 s** | 378.3 s |
+| latency, one complaint at a time, p50 / p95 | **2.18 ms / 4.03 ms** | 7.04 ms / 8.59 ms |
+| batch throughput | **1,590 complaints/s** | 1,106 complaints/s |
+| time to score the test window in batch | **0.75 s** | 1.08 s |
+
+The same run with `--threads 1`, closer to a small one-core server ([docs/results/bench_1_thread.json](docs/results/bench_1_thread.json)):
+
+| metric (test window) | tuned TF-IDF SVM | small BERT |
+|---|---|---|
+| latency, one complaint at a time, p50 / p95 | **2.13 ms / 3.54 ms** | 3.85 ms / 6.04 ms |
+| batch throughput | **1,581 complaints/s** | 442 complaints/s |
+
+TF-IDF is cheaper on every count: 30 times less training time, 1.8 times (1 thread) to 3.2 times (20 threads) lower latency per complaint, and 1.4 times (20 threads) to 3.6 times (1 thread) the batch throughput, for 0.008 more macro F1. BERT is still fast in absolute terms. A few milliseconds per complaint is far below what a person routing complaints would notice, so at this scale the choice comes down to accuracy and to the 30 times training cost on every retrain, not to serving speed.
+
+One surprise: BERT answers a single complaint faster on 1 thread (3.85 ms) than on 20 (7.04 ms). A batch of one is too little work to split, and handing it out to 20 threads costs more than it saves. Batches are the other way round, 1,106 vs 442 complaints per second. TF-IDF does not use PyTorch, so its numbers barely move between the two runs. A second run of each BERT setting gave 8.01 ms and 1,089 per second on 20 threads and 3.98 ms and 427 per second on 1 thread, so the pattern holds, and differences of 10 percent between runs are noise.
 
 ### Random split vs time split
 
@@ -268,7 +295,7 @@ Per-class F1 on the test window:
 
 The three modes are within 0.0014 test macro F1 of each other, so on this extract the redaction mode makes no real difference. A paired count on the 1,190 test complaints says the same: against mask, keep changes 24 predictions, gets 8 right that mask got wrong and 7 wrong that mask got right; drop changes 14 predictions, 6 each way. A likely reason: placeholders are in 76 to 90 percent of the complaints of every class in the extract, so a placeholder token gets a low IDF weight and says little about the class, whatever it is called. Mask stays the default. The tuned setting was picked with mask, which if anything favours mask, and it still did not come out ahead. One training narrative is empty after drop because it was only placeholders. All numbers are in [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json).
 
-Raw numbers: [docs/results/tuning.json](docs/results/tuning.json), [docs/results/baseline_product.json](docs/results/baseline_product.json), [docs/results/bert_product.json](docs/results/bert_product.json), [docs/results/bench.json](docs/results/bench.json), [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json), [docs/results/split_gap.json](docs/results/split_gap.json), [docs/results/issue_labels.json](docs/results/issue_labels.json) and [docs/results/issue_model.json](docs/results/issue_model.json).
+Raw numbers: [docs/results/tuning.json](docs/results/tuning.json), [docs/results/baseline_product.json](docs/results/baseline_product.json), [docs/results/bert_product.json](docs/results/bert_product.json), [docs/results/bench.json](docs/results/bench.json), [docs/results/bench_1_thread.json](docs/results/bench_1_thread.json), [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json), [docs/results/split_gap.json](docs/results/split_gap.json), [docs/results/issue_labels.json](docs/results/issue_labels.json) and [docs/results/issue_model.json](docs/results/issue_model.json).
 
 ## How to run
 
@@ -284,7 +311,7 @@ pytest -q                                # all tests, offline
 python -m complaint_sorter.tune          # try 20 settings on the validation window, about 3 minutes here
 python -m complaint_sorter.run           # train the chosen product setting and the issue models, score both on the test window, about 2.5 minutes here
 python -m complaint_sorter.transformer   # fine-tune the small BERT on cpu, downloads about 43 MB once, about 6.5 minutes here
-python -m complaint_sorter.bench         # latency and throughput of the saved model
+python -m complaint_sorter.bench         # latency, throughput and train time of both saved models, about 15 s here
 python -m complaint_sorter.ablation      # keep vs mask vs drop on the same rows, about 1 minute here
 python -m complaint_sorter.splitgap      # time split vs 5 random splits of the same sizes, about 1.5 minutes here
 python -m complaint_sorter.issues        # issue table coverage and issue name drift on the extract
