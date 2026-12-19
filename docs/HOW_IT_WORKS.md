@@ -154,7 +154,34 @@ Class a: precision 3/4 = 0.75, recall 3/5 = 0.60, F1 = 0.667. Class c: precision
 - **weighted F1** weights each class by how many complaints it has.
 - **top-3 accuracy** counts a complaint as right if the true class is in the model's top three. That matters for routing, because a reviewer could pick from three suggestions.
 
-## 9. Benchmark (`bench.py`)
+## 9. The issue inside the product (`issue_model.py`)
+
+An analyst routes a complaint to a product queue and then to an issue queue inside it. We do this in two steps:
+
+1. The product model from sections 5 to 7 picks the product, say `vehicle_loan`.
+2. A second, separate model that was trained **only on vehicle loan complaints** picks the issue among the vehicle loan issues (`managing_loan`, `end_of_loan`, `struggling_to_pay`, `credit_report`, `getting_loan`).
+
+So there are 10 issue models, one per product. Each is the same kind of TF-IDF model as before, but trained on about 840 complaints instead of 8,400 and with 4 to 13 issues to choose from. Splitting it this way means the vehicle loan model never has to tell "Struggling to pay your loan" from a mortgage issue, and a product with a single issue would need no model at all.
+
+Two choices are different from the product model:
+
+- **Logistic regression, not the calibrated SVM.** Some issues have only one training complaint. The calibrated SVM cuts the training data into 3 folds and needs each class in every fold, which one complaint cannot do.
+- **Class weighting is tried both ways.** Products were capped to be close to balanced, but issues are not: inside debt collection, "debt not owed" has 424 of 840 train complaints and "improper contact" has 24. Balanced weights help the rare issues and can cost accuracy on the common one. We try both, with 4 alphas, and pick on the validation window, by top-1 accuracy with the true product. Balanced weights won, but only by 0.003.
+
+**Two ways to score it.**
+
+- *With the true product*: use the issue model of the complaint's real product. This measures the issue step on its own. Test top-1 is 0.603 and top-3 0.889.
+- *With the predicted product*: let the product model choose, then use that product's issue model. If the product is wrong, the issue is counted wrong, because the complaint is now in the wrong queue. Test top-1 is 0.476 and top-3 0.686.
+
+The second number can never beat the first, and can never beat the product accuracy (0.749). A test checks both rules.
+
+**A baseline to compare with.** Always guessing the most common issue of the product, without reading the text, gets 0.434 top-1 with the true product. So the text helps: 0.603 against 0.434. But for debt collection the issue model gets 0.517 against 0.500 for always saying "debt not owed", barely better.
+
+**What the app shows.** The issue confidence is the probability the issue model gives, *assuming the product is right*. `route_confidence` multiplies it with the product confidence to give a rough chance that both are right. That multiplication is only fair if both probabilities are well calibrated, which is checked later (roadmap item on calibration).
+
+The issue name shown is the raw CFPB name used most often for that issue in the training window, which is the current form's wording, for example "Attempts to collect debt not owed" rather than the 2017 "Cont'd attempts collect debt not owed".
+
+## 10. Benchmark (`bench.py`)
 
 `bench.py` loads the saved model and the test window and measures:
 
@@ -163,10 +190,10 @@ Class a: precision 3/4 = 0.75, recall 3/5 = 0.60, F1 = 0.667. Class c: precision
 
 It writes `docs/results/bench.json`, and the README table is copied from that file.
 
-## 10. The app (`predict.py`, `app/streamlit_app.py`)
+## 11. The app (`predict.py`, `app/streamlit_app.py`)
 
-`predict.route` cleans one pasted complaint the same way as in training, asks the model for its top 3, and collects the driving terms. The Streamlit page wraps that in a chat layout with `st.chat_input` and `st.chat_message`. If a text is only placeholders (`XXXX XXXX`), it refuses, because there is nothing to classify.
+`predict.route` cleans one pasted complaint the same way as in training, asks the product model for its top 3, collects the driving terms, and if the issue models are saved (`artifacts/issue_models.joblib`) asks the predicted product's issue model for its top 3 issues. The Streamlit page wraps that in a chat layout with `st.chat_input` and `st.chat_message`. If a text is only placeholders (`XXXX XXXX`), it refuses, because there is nothing to classify.
 
 ## What is not built yet
 
-The small BERT model, issue prediction (the issue labels are ready, the model is not), the calibration curve, bootstrap confidence intervals and the written error analysis. They are listed in order in [ROADMAP.md](ROADMAP.md).
+The small BERT model, the calibration curve, bootstrap confidence intervals and the written error analysis. They are listed in order in [ROADMAP.md](ROADMAP.md).

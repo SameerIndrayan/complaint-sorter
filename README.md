@@ -1,6 +1,6 @@
 # complaint-sorter
 
-Routes free-text consumer finance complaints from the public CFPB Consumer Complaint Database to a product queue, and measures how well that works on complaints newer than anything the model was trained on.
+Routes free-text consumer finance complaints from the public CFPB Consumer Complaint Database to a product queue and an issue queue inside that product, and measures how well that works on complaints newer than anything the model was trained on.
 
 ![Streamlit chat page routing a debt collection complaint from the test window](docs/screenshot_chat.png)
 
@@ -24,9 +24,10 @@ Random train/test splits make text models look better than they are, because com
 - **Split**: train 2020-01-01 to 2023-06-30, validation 2023-07-01 to 2023-09-30, test 2023-10-01 to 2024-02-09. `splitgap.py` also scores the same model on random splits of the same sizes to measure how much a random split would flatter it (results below).
 - **Baseline**: TF-IDF on word 1-2 grams and character 3-5 grams, then a class-weighted linear model. It gives probabilities, a top-3 list and the words that pushed a complaint toward its class.
 - **Tuning**: `tune.py` tries 20 settings (logistic regression or a linear SVM with sigmoid probability calibration, word-only or word+char features, five regularisation strengths each). Each is trained on the train window and scored on the validation window. The test window is dropped before tuning starts, and a test checks that no test complaint is ever read. `run.py` then trains the setting with the best validation macro F1.
+- **Issue model**: `issue_model.py` trains one TF-IDF logistic regression per product class on the stable issues. The product model picks the product, then that product's issue model picks the issue. The setting (regularisation and class weighting) is picked on the validation window. Issue accuracy is reported with the true product and with the predicted product (results below).
 - **Metrics**: per-class precision, recall and F1, macro and weighted F1, top-3 accuracy and the confusion matrix. They are computed from the confusion matrix in `evaluate.py` and checked against a matrix worked out by hand.
 
-The small fine-tuned BERT, the issue model, the error analysis and the findings report are planned next. See [docs/ROADMAP.md](docs/ROADMAP.md).
+The small fine-tuned BERT, the error analysis and the findings report are planned next. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Architecture
 
@@ -45,6 +46,10 @@ flowchart LR
     S --> B
     B --> E[evaluate.py<br/>per-class P/R/F1, confusion]
     E --> R[(docs/results/*.json)]
+    S --> IM[issue_model.py<br/>one issue model per product]
+    B --> IM
+    IM --> R
+    IM --> P
     B --> P[predict.py]
     P --> A[app/streamlit_app.py<br/>chat page]
     B --> K[bench.py<br/>latency, throughput]
@@ -144,9 +149,48 @@ Most of it is in credit reporting and debt collection, the pair the time-split m
 
 On the validation window the order flips: the time split scores 0.800 and the random splits 0.785 on average. That is expected, because the tuned setting was picked on the time split's validation window, so that number is flattered. Every number is in [docs/results/split_gap.json](docs/results/split_gap.json).
 
+### Issue within the product
+
+`python -m complaint_sorter.run` now also trains one issue model per product class (TF-IDF word+char, logistic regression, mask) on the train window and scores it in two ways:
+
+- **true product**: the issue model of the complaint's real product answers. This scores the issue step alone.
+- **predicted product**: the tuned product model picks the product and that product's issue model answers. A complaint only counts as right if the product is right and the issue is right (or in the top 3). This is what an analyst would see.
+
+Logistic regression is used rather than the calibrated SVM because some issues have a single training complaint (for example `monitoring_identity_theft` under credit reporting), too few for 3-fold calibration. Eight settings were tried, picked on validation top-1 accuracy with the true product: alpha 0.015625, 0.0625, 0.25 and 1, with and without balanced class weights. Balanced weights with alpha 0.015625 won at 0.640, but the lowest two alphas with balanced weights were within 0.002 of each other, and the winner is at the edge of the grid. Without class weights the best was 0.637. Product classes have 4 to 13 issues each in the train window.
+
+The baseline is the no-text guess: always the most common train issue (or the 3 most common) of the routed product.
+
+| test window, 1,190 complaints | top-1 | top-3 | most common issue, top-1 | 3 most common issues, top-3 |
+|---|---|---|---|---|
+| issue model, true product | 0.603 | 0.889 | 0.434 | 0.774 |
+| issue model, predicted product | 0.476 | 0.686 | 0.339 | 0.597 |
+
+On the validation window (600 complaints) the same numbers are 0.640 and 0.907 with the true product and 0.517 and 0.733 with the predicted product.
+
+The product step costs more than the issue step loses. The product model gets 74.9 percent of test complaints right, so 0.749 is a ceiling on any routed score. On the complaints whose product was right, issue top-1 is 0.636, a little higher than the 0.603 over all complaints with the true product, so the complaints the product model gets wrong also tend to have harder issues. With the predicted product, top-3 (0.686) is below the no-text top-3 guess with the true product (0.774): a wrong product puts the complaint in a queue whose issue list does not contain the right answer at all.
+
+Per product on the test window (120 complaints each, 110 for student loans):
+
+| product | issues in train | top-1, true product | top-3, true product | top-1, predicted product | top-3, predicted product | most common issue, true product |
+|---|---|---|---|---|---|---|
+| checking_savings | 6 | 0.633 | 0.933 | 0.483 | 0.725 | 0.558 |
+| credit_card | 10 | 0.642 | 0.833 | 0.467 | 0.600 | 0.250 |
+| credit_reporting | 6 | 0.583 | 0.992 | 0.433 | 0.742 | 0.492 |
+| debt_collection | 6 | 0.517 | 0.825 | 0.325 | 0.492 | 0.500 |
+| money_transfer | 10 | 0.525 | 0.808 | 0.375 | 0.575 | 0.417 |
+| mortgage | 5 | 0.717 | 0.958 | 0.650 | 0.833 | 0.592 |
+| personal_loan | 13 | 0.417 | 0.750 | 0.292 | 0.517 | 0.208 |
+| prepaid_card | 6 | 0.633 | 0.933 | 0.600 | 0.850 | 0.300 |
+| student_loan | 4 | 0.827 | 0.991 | 0.745 | 0.900 | 0.764 |
+| vehicle_loan | 5 | 0.558 | 0.875 | 0.417 | 0.642 | 0.292 |
+
+Debt collection is the weak spot again. With the true product its issue model is only 0.017 above always guessing "Attempts to collect debt not owed", and with the predicted product it scores lowest (0.325) because 35 of its 120 complaints go to credit reporting first. Credit reporting has a top-3 of 0.992 because three of its six issues (incorrect information, investigation, improper use) hold 822 of its 840 train complaints, but top-1 is 0.583: telling "incorrect information" from "the investigation of incorrect information" is hard from the text, as the consumer often describes both. Personal loans have the most issues (13) and the lowest top-1. Two test complaints have a stable issue the train window never had (the 2023 personal loan advertising and disclosure issues) and count as misses. Every number is in [docs/results/issue_model.json](docs/results/issue_model.json).
+
+`predict.route` returns the issue, its confidence within the predicted product, the top 3 issues and `route_confidence`, the product confidence times the issue confidence. The chat page shows the issue under the product.
+
 ### Issue labels across the renames
 
-`python -m complaint_sorter.issues --raw-dir data/raw` maps the issue of every complaint and counts what the table changes. No issue model is trained yet; this only checks the labels the issue model will use.
+`python -m complaint_sorter.issues --raw-dir data/raw` maps the issue of every complaint and counts what the table changes. These are the labels the issue model above trains on.
 
 | | complaints | issue name new to the train window (same product) | stable issue new to the train window |
 |---|---|---|---|
@@ -186,7 +230,7 @@ Per-class F1 on the test window:
 
 The three modes are within 0.0014 test macro F1 of each other, so on this extract the redaction mode makes no real difference. A paired count on the 1,190 test complaints says the same: against mask, keep changes 24 predictions, gets 8 right that mask got wrong and 7 wrong that mask got right; drop changes 14 predictions, 6 each way. A likely reason: placeholders are in 76 to 90 percent of the complaints of every class in the extract, so a placeholder token gets a low IDF weight and says little about the class, whatever it is called. Mask stays the default. The tuned setting was picked with mask, which if anything favours mask, and it still did not come out ahead. One training narrative is empty after drop because it was only placeholders. All numbers are in [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json).
 
-Raw numbers: [docs/results/tuning.json](docs/results/tuning.json), [docs/results/baseline_product.json](docs/results/baseline_product.json), [docs/results/bench.json](docs/results/bench.json), [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json), [docs/results/split_gap.json](docs/results/split_gap.json) and [docs/results/issue_labels.json](docs/results/issue_labels.json).
+Raw numbers: [docs/results/tuning.json](docs/results/tuning.json), [docs/results/baseline_product.json](docs/results/baseline_product.json), [docs/results/bench.json](docs/results/bench.json), [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json), [docs/results/split_gap.json](docs/results/split_gap.json), [docs/results/issue_labels.json](docs/results/issue_labels.json) and [docs/results/issue_model.json](docs/results/issue_model.json).
 
 ## How to run
 
@@ -200,7 +244,7 @@ pip install -e .
 
 pytest -q                                # all tests, offline
 python -m complaint_sorter.tune          # try 20 settings on the validation window, about 3 minutes here
-python -m complaint_sorter.run           # train the chosen setting and score it on the test window
+python -m complaint_sorter.run           # train the chosen product setting and the issue models, score both on the test window, about 2.5 minutes here
 python -m complaint_sorter.bench         # latency and throughput of the saved model
 python -m complaint_sorter.ablation      # keep vs mask vs drop on the same rows, about 1 minute here
 python -m complaint_sorter.splitgap      # time split vs 5 random splits of the same sizes, about 1.5 minutes here
@@ -224,7 +268,8 @@ How the pieces work, in plain terms: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md
 - The extract is capped per class and quarter, so it is close to balanced. On the real stream credit reporting is most complaints, and accuracy there would be different. A full-data run is on the roadmap.
 - Labels are what consumers picked on the CFPB form, not checked routing decisions. Some are wrong, which puts a ceiling on any score.
 - Narratives are cut to the first 4,000 characters.
-- Only the product is predicted so far. The issue labels are mapped, but the issue model and the transformer comparison are not built yet.
+- The transformer comparison is not built yet, so product and issue both come from TF-IDF models.
+- The issue model trusts the product model: a wrong product always gives a wrong issue. A joint model that ranks (product, issue) pairs could recover some of those, and is not tried here.
 - The issue table is a judgement call where an old issue was split into several new ones. Those are dropped unless the new form lists the old name as a sub-issue, and some merges (for example billing statement problems into `making_payments` for credit cards) are the closest fit, not an exact match.
 - The app is a study tool for one complaint at a time. It is not a production routing service and has no authentication or logging.
 
