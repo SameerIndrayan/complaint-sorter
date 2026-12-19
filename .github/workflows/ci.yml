@@ -30,7 +30,7 @@ jobs:
         run: python -m complaint_sorter.run --results /tmp/baseline_product.json --issue-results /tmp/issue_model.json
 
       - name: benchmark
-        run: python -m complaint_sorter.bench --results /tmp/baseline_product.json --out /tmp/bench.json
+        run: python -m complaint_sorter.bench --models tfidf --results /tmp/baseline_product.json --out /tmp/bench.json  # no bert in ci, training it takes minutes and a download
 
       - name: issue table coverage on the extract
         run: python -m complaint_sorter.issues --out /tmp/issue_labels.json
