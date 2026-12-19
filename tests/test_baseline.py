@@ -60,3 +60,23 @@ def test_save_and_load_round_trip(model, tmp_path):
     model.save(path)
     again = TfidfBaseline.load(path)
     assert np.allclose(again.predict_proba(TEXTS), model.predict_proba(TEXTS))
+
+
+@pytest.mark.parametrize("classifier,features", [("svm_calibrated", "word+char"), ("svm_calibrated", "word"),
+                                                 ("logreg", "word")])
+def test_other_settings_give_probabilities_and_terms(classifier, features):
+    # calibrated svm needs 3 rows per class for its 3 inner folds, the tiny set has exactly 3
+    m = TfidfBaseline(alpha=0.5, classifier=classifier, features=features).fit(TEXTS, LABELS)
+    assert m.settings == {"classifier": classifier, "features": features, "alpha": 0.5, "max_features": 100_000}
+    proba = m.predict_proba(TEXTS)
+    assert np.allclose(proba.sum(axis=1), 1.0)
+    assert m.top_k(["foreclosure notice from my mortgage servicer"], k=1)[0][0][0] == "mortgage"
+    text = "escrow shortage and a foreclosure letter"
+    assert all(t in text for t, _ in m.top_terms(text, "mortgage", n=5))
+
+
+def test_unknown_setting_is_rejected():
+    with pytest.raises(ValueError):
+        TfidfBaseline(classifier="naive_bayes")
+    with pytest.raises(ValueError):
+        TfidfBaseline(features="char")

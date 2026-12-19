@@ -1,4 +1,4 @@
-"""tf-idf word and character n-grams feeding a class weighted logistic regression"""
+"""tf-idf word and character n-grams feeding a class weighted linear model"""
 
 from __future__ import annotations
 
@@ -6,28 +6,57 @@ from pathlib import Path
 
 import joblib
 import numpy as np
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import FeatureUnion, Pipeline
+from sklearn.svm import LinearSVC
+
+FEATURE_SETS = ("word", "word+char")
+CLASSIFIERS = ("logreg", "svm_calibrated")
 
 
-def build_pipeline(alpha: float = 0.25, max_features: int = 100_000) -> Pipeline:
+def build_features(features: str = "word+char", max_features: int = 100_000) -> FeatureUnion:
     """word 1-2 grams catch phrases like late fee, char 3-5 grams catch typos and odd spellings"""
-    features = FeatureUnion([
-        ("word", TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_df=0.9, sublinear_tf=True,
-                                 max_features=max_features, token_pattern=r"(?u)\b\w\w+\b")),
-        ("char", TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), min_df=3, sublinear_tf=True,
-                                 max_features=max_features)),
-    ])
-    clf = LogisticRegression(alpha=alpha, class_weight="balanced", max_iter=2000)  # alpha is 1/C, balanced so small classes still count
-    return Pipeline([("tfidf", features), ("clf", clf)])
+    if features not in FEATURE_SETS:
+        raise ValueError(f"features must be one of {FEATURE_SETS}, got {features!r}")
+    blocks = [("word", TfidfVectorizer(ngram_range=(1, 2), min_df=2, max_df=0.9, sublinear_tf=True,
+                                       max_features=max_features, token_pattern=r"(?u)\b\w\w+\b"))]
+    if features == "word+char":
+        blocks.append(("char", TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5), min_df=3, sublinear_tf=True,
+                                               max_features=max_features)))
+    return FeatureUnion(blocks)  # word block always first so top_terms can slice it off
+
+
+def build_classifier(classifier: str = "logreg", alpha: float = 0.25):
+    """alpha is the regularisation strength for both, bigger means simpler"""
+    if classifier == "logreg":
+        return LogisticRegression(alpha=alpha, class_weight="balanced", max_iter=2000)  # alpha is 1/C, balanced so small classes still count
+    if classifier == "svm_calibrated":
+        svm = LinearSVC(C=1.0 / alpha, class_weight="balanced", max_iter=5000, random_state=0)  # same alpha scale as logreg
+        return CalibratedClassifierCV(svm, method="sigmoid", cv=3)  # svm has no probabilities, 3 folds inside train fit a sigmoid per class
+    raise ValueError(f"classifier must be one of {CLASSIFIERS}, got {classifier!r}")
+
+
+def build_pipeline(alpha: float = 0.25, max_features: int = 100_000, features: str = "word+char",
+                   classifier: str = "logreg") -> Pipeline:
+    return Pipeline([("tfidf", build_features(features, max_features)), ("clf", build_classifier(classifier, alpha))])
+
+
+def class_weights(clf) -> np.ndarray:
+    """one row of term weights per class, for a fitted logreg or calibrated svm"""
+    if isinstance(clf, CalibratedClassifierCV):
+        return np.mean([c.estimator.coef_ for c in clf.calibrated_classifiers_], axis=0)  # average the svm from each fold
+    return clf.coef_
 
 
 class TfidfBaseline:
     """thin wrapper so the app and the report do not touch sklearn internals"""
 
-    def __init__(self, alpha: float = 0.25, max_features: int = 100_000):
-        self.pipe = build_pipeline(alpha, max_features)
+    def __init__(self, alpha: float = 0.25, max_features: int = 100_000, features: str = "word+char",
+                 classifier: str = "logreg"):
+        self.settings = {"classifier": classifier, "features": features, "alpha": alpha, "max_features": max_features}
+        self.pipe = build_pipeline(alpha, max_features, features, classifier)
 
     def fit(self, texts: list[str], labels: list[str]) -> "TfidfBaseline":
         self.pipe.fit(texts, labels)
@@ -53,10 +82,10 @@ class TfidfBaseline:
     def top_terms(self, text: str, label: str, n: int = 8) -> list[tuple[str, float]]:
         """word features that pushed this text toward label, as tf-idf value times weight"""
         word_vec: TfidfVectorizer = self.pipe.named_steps["tfidf"].transformer_list[0][1]
-        clf: LogisticRegression = self.pipe.named_steps["clf"]
+        weights = class_weights(self.pipe.named_steps["clf"])
         x = word_vec.transform([text]).tocsr()  # only the word block, char grams are hard to read
         row = self.classes.index(label)
-        coef = clf.coef_[row, : len(word_vec.vocabulary_)]  # word block comes first in the union
+        coef = weights[row, : len(word_vec.vocabulary_)]  # word block comes first in the union
         contrib = x.data * coef[x.indices]
         names = word_vec.get_feature_names_out()
         order = np.argsort(-contrib)[:n]
