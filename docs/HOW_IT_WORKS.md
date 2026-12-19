@@ -296,10 +296,42 @@ In a bin, count x |accuracy - mean confidence| is just |number right - sum of co
 
 **Bin choice matters.** With few complaints per bin the accuracy in a bin is noisy, and with few bins different confidences get lumped together. BERT's ECE is 0.040 with 5 bins and 0.059 with 20, so compare ECE values only at the same bin count. 10 is the headline here.
 
-## 14. The app (`predict.py`, `app/streamlit_app.py`)
+## 14. Where and why it goes wrong (`errors.py`)
+
+A confusion matrix says how often debt collection is called credit reporting. It does not say why. For that you have to read the complaints. `errors.py` does it in two steps.
+
+**Step 1, rules on every error.** Each wrong test complaint gets four yes/no tags from simple rules:
+
+| rule | fires when | example |
+|---|---|---|
+| taxonomy drift | the raw product name never appears in the train window | "Credit card", which only exists after the 2022 split |
+| heavy redaction | `XX` placeholders are at least 1 token in 10 | "XXXX XXXX paid me on XX/XX/XXXX" is 3 of 6 |
+| multi product | a strong term of the true class and one of the predicted class are both in the text | "collection agency" and "TransUnion" |
+| near duplicate issue | the issue the consumer picked also exists under the predicted product | "Incorrect information on your report" filed under a credit card |
+
+The strong terms are a short hand-written list per class ("escrow" for mortgage, "Zelle" for money transfer and so on), matched as whole words, so "atm" does not fire inside "treatment" and "ebt" does not fire inside "debt". The tests check each rule on strings like these.
+
+A rule that tags many errors is not automatically a cause. If 40 percent of errors are renamed products but 40 percent of the right answers are too, the rename is not why the model fails. So the script also compares the error rate of complaints with and without each tag. On the TF-IDF model, renamed products go wrong 24.6 percent of the time and the rest 25.5 percent, so the label map handles the renames. Heavily redacted complaints go wrong 36.7 percent of the time against 23.5 percent, so redaction matters.
+
+**Step 2, read a sample by hand.** Rules only see the surface. 100 of the 299 TF-IDF errors are drawn at random with a fixed seed, and each one is read in full and put in one group: filed elsewhere (the text is about the predicted product), both products, a third product, a shared credit report issue, redaction (the one word that names the product is `XXXX`), vague, or model miss (the product is clear and the model still got it wrong). The labels and a one-line reason each sit in `docs/results/error_sample.csv`, and the script counts them.
+
+**Why a random sample.** Picking the most interesting errors would overstate whatever made them interesting. A random 100 out of 299 gives shares you can generalise to all the errors, with an interval. The interval is the Wilson interval. For 20 of 100 it works out as
+
+- p = 0.20, z = 1.96, z²/n = 0.0384
+- centre = (p + z²/2n) / (1 + z²/n) = (0.2 + 0.0192) / 1.0384 = 0.211
+- half width = z × sqrt(p(1 − p)/n + z²/4n²) / (1 + z²/n) = 1.96 × 0.0412 / 1.0384 = 0.078
+- so 13.3 to 28.9 percent
+
+It is used instead of p ± 1.96 × sqrt(p(1 − p)/n) because that simpler one gives a zero width interval at 0 of 100 and can go below 0 for small shares. With 100 labels every share is uncertain by about ±8 points, which is why the groups are reported as rough sizes.
+
+**What it found.** About half of the sampled errors (53 of 100) are label problems, where the text fits the predicted queue as well or better than the one the consumer picked. All 11 sampled debt collection complaints called credit reporting are credit bureau dispute letters filed under debt collection. 19 are clear model misses, and BERT gets 11 of those right but only 12 of the other 81. Only 1 of the 7 complaints where the key word is redacted crosses the heavy redaction threshold: what matters is which word is hidden, not how many.
+
+**Limits.** One person labelled each complaint once. Two of the groups, both products and filed elsewhere, blur into each other, so the note column says why each label was picked.
+
+## 15. The app (`predict.py`, `app/streamlit_app.py`)
 
 `predict.route` cleans one pasted complaint the same way as in training, asks the product model for its top 3, collects the driving terms, and if the issue models are saved (`artifacts/issue_models.joblib`) asks the predicted product's issue model for its top 3 issues. The Streamlit page wraps that in a chat layout with `st.chat_input` and `st.chat_message`. If a text is only placeholders (`XXXX XXXX`), it refuses, because there is nothing to classify.
 
 ## What is not built yet
 
-The written error analysis and any rescaling of the confidences shown in the app. The app still uses only the TF-IDF models. They are listed in order in [ROADMAP.md](ROADMAP.md).
+The findings report and any rescaling of the confidences shown in the app. The app still uses only the TF-IDF models. They are listed in order in [ROADMAP.md](ROADMAP.md).
