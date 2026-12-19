@@ -25,8 +25,8 @@ jobs:
       - name: tests
         run: pytest -q
 
-      - name: train baseline on the committed extract
-        run: python -m complaint_sorter.run --results /tmp/baseline_product.json
+      - name: train product and issue models on the committed extract
+        run: python -m complaint_sorter.run --results /tmp/baseline_product.json --issue-results /tmp/issue_model.json
 
       - name: benchmark
         run: python -m complaint_sorter.bench --results /tmp/baseline_product.json --out /tmp/bench.json

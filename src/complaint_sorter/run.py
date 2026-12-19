@@ -1,4 +1,4 @@
-"""end to end: extract -> labels -> clean -> time split -> tf-idf baseline -> metrics on test"""
+"""end to end: extract -> labels -> clean -> time split -> tf-idf product model and per product issue models -> metrics on test"""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ import pandas as pd
 from complaint_sorter.baseline import CLASSIFIERS, FEATURE_SETS, TfidfBaseline
 from complaint_sorter.clean import clean_text
 from complaint_sorter.evaluate import summarize, top_k_accuracy
+from complaint_sorter.issue_model import ISSUE_GRID, format_issue_table, train_and_evaluate_issues
 from complaint_sorter.labels import CLASSES, add_labels
 from complaint_sorter.split import WINDOWS, describe, time_split
 from complaint_sorter.tune import DEFAULT_OUT as DEFAULT_TUNING
@@ -95,10 +96,14 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--classifier", choices=CLASSIFIERS, help="override the tuned classifier")
     ap.add_argument("--model-out", default="artifacts/baseline.joblib")
     ap.add_argument("--results", default="docs/results/baseline_product.json")
+    ap.add_argument("--issue-model-out", default="artifacts/issue_models.joblib")
+    ap.add_argument("--issue-results", default="docs/results/issue_model.json")
+    ap.add_argument("--skip-issues", action="store_true", help="only train the product model")
     args = ap.parse_args(argv)
 
     settings, source = choose_settings(args.tuning, args.alpha, args.features, args.classifier)
-    model, result = train_and_evaluate(load_extract(args.data), args.mode, **settings)
+    df = load_extract(args.data)
+    model, result = train_and_evaluate(df, args.mode, **settings)
     result["data"] = args.data
     result["settings_from"] = source
     model.save(args.model_out)
@@ -107,6 +112,14 @@ def main(argv: list[str] | None = None) -> None:
     print(format_table(result))
     print(f"test accuracy {result['test']['accuracy']:.3f} top-3 {result['test']['top3_accuracy']:.3f} "
           f"train {result['train_seconds']:.1f}s")
+    if args.skip_issues:
+        return
+    router, issue_result = train_and_evaluate_issues(df, model, args.mode, ISSUE_GRID)  # product model routes, issue model picks the queue inside it
+    issue_result["data"] = args.data
+    router.save(args.issue_model_out)
+    Path(args.issue_results).parent.mkdir(parents=True, exist_ok=True)
+    Path(args.issue_results).write_text(json.dumps(issue_result, indent=2) + "\n")
+    print(format_issue_table(issue_result))
 
 
 if __name__ == "__main__":
