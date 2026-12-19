@@ -66,6 +66,8 @@ flowchart LR
     T --> CA
     CA --> R
     CA --> FG[(docs/figures)]
+    R --> CF[confusion_figure.py<br/>row-normalised matrix per model]
+    CF --> FG
     E -. planned .-> ER[errors.py and report.py]
 ```
 
@@ -82,6 +84,7 @@ python -m complaint_sorter.transformer
 python -m complaint_sorter.bench
 python -m complaint_sorter.bootstrap
 python -m complaint_sorter.calibration
+python -m complaint_sorter.confusion_figure
 python -m complaint_sorter.ablation
 python -m complaint_sorter.splitgap
 python -m complaint_sorter.issues --raw-dir data/raw
@@ -132,6 +135,24 @@ Per class on the test window, tuned model:
 | money_transfer | 0.794 | 0.642 | 0.710 | 120 |
 
 The two largest confusions in the test window are debt collection complaints predicted as credit reporting (35 of 120) and money transfer complaints predicted as checking or savings (29 of 120). Both make sense: many debt collection complaints are really about a collection showing on a credit report, and many payment app complaints are about money leaving a bank account. A written error analysis on real examples is the next step.
+
+The row-normalised confusion matrix of the tuned model on the test window. Each row is one true class and sums to 100, so the diagonal is the recall of the class and every other cell is the percent of that class sent to the wrong queue. Empty cells had no complaints.
+
+![Row-normalised confusion matrix of the tuned TF-IDF SVM on the test window](docs/figures/confusion_tfidf.png)
+
+`python -m complaint_sorter.confusion_figure` draws it from the confusion matrix saved in [docs/results/baseline_product.json](docs/results/baseline_product.json), so no model is loaded or retrained. It draws the small BERT one the same way ([docs/figures/confusion_bert.png](docs/figures/confusion_bert.png)) and writes the five biggest swaps of each model to [docs/results/confusion.json](docs/results/confusion.json):
+
+| biggest swaps, test window | tuned TF-IDF SVM | small BERT |
+|---|---|---|
+| debt collection called credit reporting | 35 of 120 (29.2%) | 35 of 120 (29.2%) |
+| money transfer called checking or savings | 29 of 120 (24.2%) | 30 of 120 (25.0%) |
+| vehicle loan called credit reporting | 12 of 120 (10.0%) | 12 of 120 (10.0%) |
+| checking or savings called prepaid card | 8 of 120 (6.7%) | 13 of 120 (10.8%) |
+| vehicle loan called personal loan | 11 of 120 (9.2%) | 5 of 120 (4.2%) |
+| personal loan called debt collection | 11 of 120 (9.2%) | 5 of 120 (4.2%) |
+| personal loan called vehicle loan | 8 of 120 (6.7%) | 12 of 120 (10.0%) |
+
+The swaps are not symmetric. For the tuned model, 29 percent of debt collection goes to credit reporting but only 8 percent of credit reporting (10 of 120) goes the other way, and 24 percent of money transfer goes to checking or savings against 5 percent (6 of 120) back. So the model is not confusing two look-alike classes at random. It pulls complaints toward the class whose words they share: a collection on a credit report reads like a credit reporting complaint, and a payment app transfer that left a bank account reads like a checking complaint.
 
 ### Small BERT vs TF-IDF
 
@@ -367,6 +388,7 @@ python -m complaint_sorter.transformer   # fine-tune the small BERT on cpu, down
 python -m complaint_sorter.bench         # latency, throughput and train time of both saved models, about 15 s here
 python -m complaint_sorter.bootstrap     # paired bootstrap interval on the macro F1 gap of both saved models, about 7 s here
 python -m complaint_sorter.calibration   # ece and reliability figures of both saved models, about 12 s here
+python -m complaint_sorter.confusion_figure  # confusion matrix figures from the saved results json, under 1 s
 python -m complaint_sorter.ablation      # keep vs mask vs drop on the same rows, about 1 minute here
 python -m complaint_sorter.splitgap      # time split vs 5 random splits of the same sizes, about 1.5 minutes here
 python -m complaint_sorter.issues        # issue table coverage and issue name drift on the extract

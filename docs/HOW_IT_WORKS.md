@@ -154,6 +154,19 @@ Class a: precision 3/4 = 0.75, recall 3/5 = 0.60, F1 = 0.667. Class c: precision
 - **weighted F1** weights each class by how many complaints it has.
 - **top-3 accuracy** counts a complaint as right if the true class is in the model's top three. That matters for routing, because a reviewer could pick from three suggestions.
 
+**Drawing the matrix (`confusion_figure.py`).** Raw counts are hard to compare when classes have different sizes (student loan has 110 test complaints, the others 120). So the figure divides each row by its total. On the 12-complaint example above:
+
+```
+            predicted a     b     c
+true a             60%   20%   20%     (3, 1, 1 out of 5)
+true b             25%   75%    0%     (1, 3, 0 out of 4)
+true c              0%    0%  100%     (0, 0, 3 out of 3)
+```
+
+Every row now sums to 100 percent. The diagonal (60, 75, 100) is the recall of each class, and an off-diagonal cell answers "of the complaints that really are a, what share went to b?". A class with no complaints at all would give a row of zeros instead of dividing by zero. `tests/test_confusion_figure.py` checks these exact numbers and that the figure writes them into the cells.
+
+The script only reads the confusion matrix that `run.py` and `transformer.py` already saved in their results json, so redrawing the figure never retrains anything. On the real test window it shows that the swaps are one-sided: 35 of 120 debt collection complaints go to credit reporting, but only 10 of 120 credit reporting complaints go to debt collection.
+
 ## 9. The issue inside the product (`issue_model.py`)
 
 An analyst routes a complaint to a product queue and then to an issue queue inside it. We do this in two steps:
