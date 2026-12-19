@@ -2,7 +2,6 @@
 
 The first session built the foundation on `main`: the data fetch script and committed extract, the label map, cleaning, the time split, the TF-IDF baseline, metrics, the benchmark, the Streamlit chat page, tests and CI. Everything below comes next, one pull request per item, in this order.
 
-9. **Calibration curve and expected calibration error**: Compute expected calibration error (ECE) with equal-width bins and draw a reliability curve for each model on the test window.
 10. **Confusion matrix figures for the test window**: Draw a row-normalised confusion matrix for each model with matplotlib and save it to docs/figures.
 11. **Error analysis: pull and group real misclassified complaints**: Add errors.py that collects test-window errors and tags candidate causes with simple rules: taxonomy drift (raw product name not seen in training), heavy redaction (share of XXXX tokens), multi-product narratives (strong terms from two classes), near-duplicate issues. Then hand-label a random sample of 100 errors into cause groups in a committed CSV.
 12. **Write docs/FINDINGS.md from the results**: Add report.py that renders docs/FINDINGS.md from the results json files: per-class tables for both models, confusion matrices, calibration, the bootstrap interval, the split gap, the redaction ablation and quoted misclassified complaints from the error sample.
@@ -34,3 +33,4 @@ The first session built the foundation on `main`: the data fetch script and comm
 - Fine-tuned the small BERT on CPU (`transformer.py`), 4 layers and 256 hidden, max length 256, seed 0. Test macro F1 is 0.743 against 0.751 for TF-IDF, with 378 s of training against 12.6 s.
 - Benchmarked both models side by side (`bench.py`). On 20 PyTorch threads BERT takes 7.04 ms per complaint and 1,106 complaints/s in batch against 2.18 ms and 1,590/s for TF-IDF, with 378 s of training against 12.6 s.
 - Put a paired bootstrap interval on the macro F1 gap (`evaluate.paired_bootstrap`, `bootstrap.py`). Over 10,000 resamples of the 1,190 test complaints, TF-IDF minus BERT is +0.0082 with a 95 percent interval of -0.0123 to +0.0290, so the gap is within noise.
+- Measured calibration on the test window (`evaluate.expected_calibration_error`, `calibration.py`). With 10 equal-width bins, ECE is 0.084 for TF-IDF and 0.058 for BERT. TF-IDF is underconfident (mean confidence 0.666 against 0.749 accuracy) because of the one-vs-rest sigmoids in `CalibratedClassifierCV`, BERT is overconfident between 0.6 and 0.9. Reliability curves are in `docs/figures`.

@@ -248,10 +248,45 @@ So the honest conclusion is "the two models are about equally accurate on this e
 
 `bootstrap.py` also checks that the saved models reproduce the macro F1 written by `run.py` and `transformer.py` (`matches_run_json` in `docs/results/bootstrap.json`), so the interval belongs to the models in the tables.
 
-## 13. The app (`predict.py`, `app/streamlit_app.py`)
+## 13. Does the confidence mean anything? Calibration (`calibration.py`)
+
+A model is **calibrated** if, among all complaints where it says 0.8, about 80 percent are right. Accuracy does not tell you this: a model can be right 75 percent of the time and still say 0.99 every time. The chat page shows the confidence to a person, so it should be honest.
+
+**First, sanity checks.** Before anything is scored, `calibration.py` checks that every row of `predict_proba` sums to 1, that each top-3 list goes from highest to lowest with no class twice, and that the first top-3 guess is the class with the highest probability. If any fails it stops, because the numbers after it would be meaningless.
+
+**Confidence and right or wrong.** For each test complaint keep two things: the probability of the top class (the confidence) and whether that class is the true one.
+
+**Bins.** Split 0 to 1 into 10 equal-width bins: (0, 0.1], (0.1, 0.2], ..., (0.9, 1]. A value on an edge, like exactly 0.7, goes to the lower bin. In each bin compute the mean confidence and the accuracy. The **reliability curve** plots accuracy against mean confidence, one point per bin. A calibrated model sits on the diagonal. Points above it mean the model is right more often than it says (underconfident), points below mean it is overconfident.
+
+**ECE.** Expected calibration error is the gap in each bin, weighted by the share of complaints in that bin:
+
+```
+ECE = sum over bins of (complaints in bin / all complaints) x |accuracy in bin - mean confidence in bin|
+```
+
+Worked example from the test file, 8 complaints:
+
+| bin | confidences | right? | sum of confidences | number right | gap x count |
+|---|---|---|---|---|---|
+| (0.9, 1] | 0.95, 0.92 | yes, yes | 1.87 | 2 | 0.13 |
+| (0.8, 0.9] | 0.85 | no | 0.85 | 0 | 0.85 |
+| (0.6, 0.7] | 0.70, 0.65, 0.62 | yes, no, no | 1.97 | 1 | 0.97 |
+| (0.3, 0.4] | 0.40, 0.35 | yes, no | 0.75 | 1 | 0.25 |
+
+In a bin, count x |accuracy - mean confidence| is just |number right - sum of confidences|, so ECE = (0.13 + 0.85 + 0.97 + 0.25) / 8 = 2.2 / 8 = 0.275. The test checks the code gets exactly this. Note 0.70 and 0.40 sit on bin edges and go down.
+
+**MCE, Brier and log loss.** The maximum calibration error is the worst single bin gap; a bin with one complaint can set it, so read it with the bin counts. The **Brier score** is the squared distance between the whole probability row and the one-hot truth (0 is perfect, 2 is all mass on a wrong class), and **log loss** is minus the log of the probability given to the true class. These two also reward being right and sure, not just honest, so a model can have lower ECE and still a worse Brier score.
+
+**What it found.** TF-IDF has ECE 0.084 and is underconfident: it says 0.666 on average and is right 74.9 percent of the time. BERT has ECE 0.058, overconfident between 0.6 and 0.9 and underconfident below 0.5 and above 0.9, so its errors partly cancel.
+
+**Why TF-IDF is underconfident.** A linear SVM gives scores, not probabilities. `CalibratedClassifierCV` fits a sigmoid per class, that class against all the rest, on 3 folds of the training data. Each sigmoid looks at its own class's score alone. It does not know that this score was the highest of ten, which is extra evidence for the top class. So the top probability comes out too low. Then each row is divided by its sum and the 3 folds are averaged, which shaves off a little more. The script measures each step on the test window: 0.700 for the top one-vs-rest sigmoid, about 0.68 after dividing by the row sum, 0.666 after averaging the folds. The same shortfall is there on the validation window (ECE 0.130), so it is the method, not the newer complaints.
+
+**Bin choice matters.** With few complaints per bin the accuracy in a bin is noisy, and with few bins different confidences get lumped together. BERT's ECE is 0.040 with 5 bins and 0.059 with 20, so compare ECE values only at the same bin count. 10 is the headline here.
+
+## 14. The app (`predict.py`, `app/streamlit_app.py`)
 
 `predict.route` cleans one pasted complaint the same way as in training, asks the product model for its top 3, collects the driving terms, and if the issue models are saved (`artifacts/issue_models.joblib`) asks the predicted product's issue model for its top 3 issues. The Streamlit page wraps that in a chat layout with `st.chat_input` and `st.chat_message`. If a text is only placeholders (`XXXX XXXX`), it refuses, because there is nothing to classify.
 
 ## What is not built yet
 
-The calibration curve and the written error analysis. The app still uses only the TF-IDF models. They are listed in order in [ROADMAP.md](ROADMAP.md).
+The written error analysis and any rescaling of the confidences shown in the app. The app still uses only the TF-IDF models. They are listed in order in [ROADMAP.md](ROADMAP.md).
