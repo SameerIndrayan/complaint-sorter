@@ -1,0 +1,33 @@
+{
+  "name": "complaint-sorter",
+  "language": "Python",
+  "tech": [
+    "Python",
+    "scikit-learn",
+    "TF-IDF",
+    "Transformers (small fine-tuned BERT)",
+    "Streamlit",
+    "pandas"
+  ],
+  "targets": [
+    "natural language processing",
+    "text classification",
+    "TF-IDF",
+    "transformers (small fine-tuned model)",
+    "scikit-learn",
+    "error analysis",
+    "Python",
+    "Streamlit"
+  ],
+  "bullets": [
+    "Built an NLP text classification pipeline in Python routing 10,190 real CFPB complaints to 10 product classes, mapping 21 drifting CFPB product names to stable labels",
+    "Trained a TF-IDF (word+char n-gram) + logistic regression model in scikit-learn; 0.745 macro-F1, 0.923 top-3 accuracy on a held-out Oct 2023-Feb 2024 time window",
+    "Shipped a Streamlit chat page with top-3 confidence and TF-IDF term explanations; benchmarked 0.96 ms median latency per complaint, CI-tested with pytest"
+  ],
+  "summary": {
+    "what": "A text classifier that routes consumer finance complaints from the public CFPB database to a product queue, tested forward in time on the newest months, with a Streamlit chat page to try a complaint.",
+    "how": "A fetch script pulls the Feb 2024 CFPB export with narratives from a CC0 mirror and cuts a stratified extract; a hand-checked label map handles CFPB product renames; text is cleaned of XXXX redaction placeholders; a TF-IDF word and character n-gram logistic regression is trained on 2020 to mid-2023 and scored on Oct 2023 to Feb 2024 with per-class precision, recall, F1 and a confusion matrix computed from scratch.",
+    "hardest": "The data: the live CFPB file had silently dropped the narrative column, so I had to prove that, find an exact public copy of the last export with text, and handle the 2023 product rename so the test window's new names map to the classes the model trained on.",
+    "say": "I built a complaint router on real CFPB data and tested it on the newest months instead of a random split, because complaints from the same week leak into each other. The TF-IDF baseline gets 0.745 macro-F1 on that forward test, and its biggest single confusion is debt collection complaints predicted as credit reporting, often complaints about a collection showing on a credit report. Next I am comparing it with a small fine-tuned BERT on CPU to see whether any gain is worth the extra cost."
+  }
+}
