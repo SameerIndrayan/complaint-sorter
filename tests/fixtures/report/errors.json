@@ -1,0 +1,181 @@
+{
+  "models": {
+    "tfidf": {
+      "errors": 3,
+      "tags": {
+        "taxonomy_drift": {
+          "errors_tagged": 1,
+          "share_of_errors": 0.3333333333333333
+        },
+        "heavy_redaction": {
+          "errors_tagged": 2,
+          "share_of_errors": 0.6666666666666666
+        },
+        "multi_product": {
+          "errors_tagged": 0,
+          "share_of_errors": 0.0
+        },
+        "near_duplicate_issue": {
+          "errors_tagged": 1,
+          "share_of_errors": 0.3333333333333333
+        }
+      },
+      "base_tags": {
+        "taxonomy_drift": {
+          "rows": 3,
+          "error_rate_when_tagged": 0.3333333333333333,
+          "error_rate_when_not": 0.2222222222222222
+        },
+        "heavy_redaction": {
+          "rows": 4,
+          "error_rate_when_tagged": 0.5,
+          "error_rate_when_not": 0.125
+        }
+      }
+    },
+    "bert": {
+      "errors": 3,
+      "tags": {
+        "taxonomy_drift": {
+          "errors_tagged": 1,
+          "share_of_errors": 0.3333333333333333
+        },
+        "heavy_redaction": {
+          "errors_tagged": 2,
+          "share_of_errors": 0.6666666666666666
+        },
+        "multi_product": {
+          "errors_tagged": 0,
+          "share_of_errors": 0.0
+        },
+        "near_duplicate_issue": {
+          "errors_tagged": 1,
+          "share_of_errors": 0.3333333333333333
+        }
+      },
+      "base_tags": {
+        "taxonomy_drift": {
+          "rows": 3,
+          "error_rate_when_tagged": 0.3333333333333333,
+          "error_rate_when_not": 0.2222222222222222
+        },
+        "heavy_redaction": {
+          "rows": 4,
+          "error_rate_when_tagged": 0.5,
+          "error_rate_when_not": 0.125
+        }
+      }
+    }
+  },
+  "overlap": {
+    "both_wrong": 1,
+    "only_tfidf_wrong": 2,
+    "only_bert_wrong": 2,
+    "both_wrong_same_class": 1
+  },
+  "hand_labels": {
+    "n": 3,
+    "seed": 0,
+    "drawn_from_errors": 3,
+    "causes": {
+      "both_products": {
+        "count": 0,
+        "share": 0.0,
+        "ci95": [
+          0.0,
+          0.5615060804490177
+        ],
+        "median_confidence": null
+      },
+      "shared_issue": {
+        "count": 0,
+        "share": 0.0,
+        "ci95": [
+          0.0,
+          0.5615060804490177
+        ],
+        "median_confidence": null
+      },
+      "filed_elsewhere": {
+        "count": 1,
+        "share": 0.3333333333333333,
+        "ci95": [
+          0.0614903152761605,
+          0.7923450448735121
+        ],
+        "median_confidence": 0.8
+      },
+      "third_product": {
+        "count": 0,
+        "share": 0.0,
+        "ci95": [
+          0.0,
+          0.5615060804490177
+        ],
+        "median_confidence": null
+      },
+      "redaction": {
+        "count": 0,
+        "share": 0.0,
+        "ci95": [
+          0.0,
+          0.5615060804490177
+        ],
+        "median_confidence": null
+      },
+      "vague": {
+        "count": 1,
+        "share": 0.3333333333333333,
+        "ci95": [
+          0.0614903152761605,
+          0.7923450448735121
+        ],
+        "median_confidence": 0.4
+      },
+      "model_miss": {
+        "count": 1,
+        "share": 0.3333333333333333,
+        "ci95": [
+          0.0614903152761605,
+          0.7923450448735121
+        ],
+        "median_confidence": 0.5
+      }
+    },
+    "top_swaps": [
+      {
+        "true": "a",
+        "predicted": "b",
+        "count": 1,
+        "causes": {
+          "filed_elsewhere": 1
+        }
+      },
+      {
+        "true": "a",
+        "predicted": "c",
+        "count": 1,
+        "causes": {
+          "vague": 1
+        }
+      },
+      {
+        "true": "b",
+        "predicted": "a",
+        "count": 1,
+        "causes": {
+          "model_miss": 1
+        }
+      }
+    ],
+    "bert_right_on_sample": {
+      "both_products": 0,
+      "shared_issue": 0,
+      "filed_elsewhere": 0,
+      "third_product": 0,
+      "redaction": 0,
+      "vague": 0,
+      "model_miss": 1
+    }
+  }
+}

@@ -1,0 +1,51 @@
+{
+  "narratives_with_placeholder": {
+    "train": 0.8,
+    "val": 0.75,
+    "test": 0.5
+  },
+  "modes": {
+    "keep": {
+      "val": {
+        "macro_f1": 0.81
+      },
+      "test": {
+        "macro_f1": 0.76,
+        "accuracy": 0.75,
+        "top3_accuracy": 0.9
+      }
+    },
+    "mask": {
+      "val": {
+        "macro_f1": 0.8
+      },
+      "test": {
+        "macro_f1": 0.7579365079365079,
+        "accuracy": 0.75,
+        "top3_accuracy": 0.9
+      }
+    },
+    "drop": {
+      "val": {
+        "macro_f1": 0.79
+      },
+      "test": {
+        "macro_f1": 0.75,
+        "accuracy": 0.75,
+        "top3_accuracy": 0.9
+      }
+    }
+  },
+  "test_vs_mask": {
+    "keep": {
+      "only_first_right": 1,
+      "only_second_right": 0,
+      "prediction_changed": 2
+    },
+    "drop": {
+      "only_first_right": 0,
+      "only_second_right": 1,
+      "prediction_changed": 1
+    }
+  }
+}

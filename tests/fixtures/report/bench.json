@@ -1,0 +1,28 @@
+{
+  "single_n": 20,
+  "models": {
+    "tfidf": {
+      "train_seconds": 10.0,
+      "single_latency": {
+        "p50_ms": 1.5,
+        "p95_ms": 3.0
+      },
+      "batch_per_second": 2000.0
+    },
+    "bert": {
+      "train_seconds": 300.0,
+      "single_latency": {
+        "p50_ms": 6.0,
+        "p95_ms": 9.0
+      },
+      "batch_per_second": 1000.0
+    }
+  },
+  "machine": {
+    "python": "3.12.0",
+    "system": "Linux",
+    "arch": "x86_64",
+    "cpus": 4,
+    "torch_threads": 4
+  }
+}

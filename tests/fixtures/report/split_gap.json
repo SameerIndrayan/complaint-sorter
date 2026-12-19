@@ -1,0 +1,53 @@
+{
+  "random": {
+    "0": {},
+    "1": {}
+  },
+  "summary": {
+    "test_macro_f1": {
+      "time": 0.75,
+      "random_mean": 0.8,
+      "random_min": 0.78,
+      "random_max": 0.82,
+      "gap": 0.050000000000000044,
+      "gap_min": 0.03
+    },
+    "test_accuracy": {
+      "time": 0.75,
+      "random_mean": 0.8,
+      "random_min": 0.78,
+      "random_max": 0.82,
+      "gap": 0.050000000000000044,
+      "gap_min": 0.03
+    },
+    "test_top3_accuracy": {
+      "time": 0.9,
+      "random_mean": 0.95,
+      "random_min": 0.94,
+      "random_max": 0.96,
+      "gap": 0.04999999999999993,
+      "gap_min": 0.04
+    },
+    "val_macro_f1": {
+      "time": 0.8,
+      "random_mean": 0.79,
+      "random_min": 0.77,
+      "random_max": 0.81,
+      "gap": -0.010000000000000009,
+      "gap_min": -0.03
+    }
+  },
+  "time": {
+    "test_unseen_product_name_share": 0.25,
+    "test_accuracy_by_name": {
+      "seen_name": {
+        "n": 9,
+        "accuracy": 0.7777777777777778
+      },
+      "new_name": {
+        "n": 3,
+        "accuracy": 0.6666666666666666
+      }
+    }
+  }
+}
