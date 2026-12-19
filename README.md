@@ -25,9 +25,10 @@ Random train/test splits make text models look better than they are, because com
 - **Baseline**: TF-IDF on word 1-2 grams and character 3-5 grams, then a class-weighted linear model. It gives probabilities, a top-3 list and the words that pushed a complaint toward its class.
 - **Tuning**: `tune.py` tries 20 settings (logistic regression or a linear SVM with sigmoid probability calibration, word-only or word+char features, five regularisation strengths each). Each is trained on the train window and scored on the validation window. The test window is dropped before tuning starts, and a test checks that no test complaint is ever read. `run.py` then trains the setting with the best validation macro F1.
 - **Issue model**: `issue_model.py` trains one TF-IDF logistic regression per product class on the stable issues. The product model picks the product, then that product's issue model picks the issue. The setting (regularisation and class weighting) is picked on the validation window. Issue accuracy is reported with the true product and with the predicted product (results below).
+- **Small BERT**: `transformer.py` fine-tunes `google/bert_uncased_L-4_H-256_A-4` (4 layers, 256 hidden, about 11 million parameters) on CPU with PyTorch. Same cleaned text and windows as the baseline, complaints cut to 256 tokens, at most 1000 training complaints per class, 4 epochs, seed 0, and the epoch with the best validation macro F1 is kept (results below).
 - **Metrics**: per-class precision, recall and F1, macro and weighted F1, top-3 accuracy and the confusion matrix. They are computed from the confusion matrix in `evaluate.py` and checked against a matrix worked out by hand.
 
-The small fine-tuned BERT, the error analysis and the findings report are planned next. See [docs/ROADMAP.md](docs/ROADMAP.md).
+Timing the BERT model next to the baseline, the error analysis and the findings report are planned next. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Architecture
 
@@ -53,7 +54,8 @@ flowchart LR
     B --> P[predict.py]
     P --> A[app/streamlit_app.py<br/>chat page]
     B --> K[bench.py<br/>latency, throughput]
-    S -. planned .-> T[transformer.py<br/>small BERT on CPU]
+    S --> T[transformer.py<br/>small BERT on CPU]
+    T --> E
     E -. planned .-> ER[errors.py and report.py]
 ```
 
@@ -66,6 +68,7 @@ Measured on the committed extract (10 classes, at most 60 complaints per class p
 ```
 python -m complaint_sorter.tune
 python -m complaint_sorter.run
+python -m complaint_sorter.transformer
 python -m complaint_sorter.bench
 python -m complaint_sorter.ablation
 python -m complaint_sorter.splitgap
@@ -117,6 +120,41 @@ Per class on the test window, tuned model:
 | money_transfer | 0.794 | 0.642 | 0.710 | 120 |
 
 The two largest confusions in the test window are debt collection complaints predicted as credit reporting (35 of 120) and money transfer complaints predicted as checking or savings (29 of 120). Both make sense: many debt collection complaints are really about a collection showing on a credit report, and many payment app complaints are about money leaving a bank account. A written error analysis on real examples is the next step.
+
+### Small BERT vs TF-IDF
+
+`python -m complaint_sorter.transformer` fine-tunes the 4-layer small BERT on the same 8,400 training complaints (the cap of 1000 per class does not bite on the extract) and scores the same test window. Max length 256 tokens, batch 32, learning rate 1e-4 with 10 percent warmup, 4 epochs, seed 0.
+
+| metric (test window) | tuned TF-IDF SVM | small BERT |
+|---|---|---|
+| macro F1 | **0.751** | 0.743 |
+| accuracy | **0.749** | 0.740 |
+| top-3 accuracy | 0.920 | **0.921** |
+| weighted F1 | **0.750** | 0.742 |
+| validation window macro F1 | **0.800** | 0.766 |
+| training time | **12.6 s** | 378 s |
+| scoring the 1,190 test complaints | | 1.1 s |
+
+Per class on the test window:
+
+| class | TF-IDF F1 | BERT precision | BERT recall | BERT F1 | BERT minus TF-IDF |
+|---|---|---|---|---|---|
+| credit_reporting | 0.652 | 0.596 | 0.800 | 0.683 | +0.031 |
+| debt_collection | 0.617 | 0.700 | 0.583 | 0.636 | +0.020 |
+| credit_card | 0.723 | 0.692 | 0.692 | 0.692 | -0.032 |
+| prepaid_card | 0.862 | 0.790 | 0.783 | 0.787 | -0.075 |
+| checking_savings | 0.702 | 0.599 | 0.683 | 0.638 | -0.064 |
+| mortgage | 0.897 | 0.945 | 0.858 | 0.900 | +0.003 |
+| student_loan | 0.930 | 0.934 | 0.900 | 0.917 | -0.014 |
+| vehicle_loan | 0.733 | 0.792 | 0.792 | 0.792 | +0.059 |
+| personal_loan | 0.689 | 0.717 | 0.675 | 0.695 | +0.006 |
+| money_transfer | 0.710 | 0.743 | 0.650 | 0.693 | -0.016 |
+
+On this extract the small BERT does not beat TF-IDF: 0.008 lower macro F1 for about 30 times the training time. It is better on vehicle loans, credit reporting and debt collection and worse on prepaid cards and checking and savings. Both models make the same two biggest mistakes (35 debt collection complaints called credit reporting, and 29 or 30 money transfer complaints called checking or savings), which points at the labels and overlapping products more than at the model. A paired bootstrap to see whether the 0.008 gap is more than noise is on the roadmap.
+
+Two things hold BERT back here. 36.5 percent of the training complaints are longer than 256 tokens and lose their end, while TF-IDF reads everything. And 840 complaints per class is not much for fine-tuning. Validation macro F1 was still rising at epoch 4 (0.703, 0.731, 0.762, 0.766), so an 8 epoch run was tried too: its best validation score was 0.767 at epoch 6, only 0.0016 higher, for twice the time, so 4 epochs stays the default ([docs/results/bert_product_8_epochs.json](docs/results/bert_product_8_epochs.json)).
+
+The weights come from the Hugging Face repo at a pinned commit that holds them as `model.safetensors` (the main branch only has the old pickle format). Training ran on 20 PyTorch threads on the same Apple arm64 machine as the other timings. All numbers are in [docs/results/bert_product.json](docs/results/bert_product.json).
 
 ### Random split vs time split
 
@@ -230,7 +268,7 @@ Per-class F1 on the test window:
 
 The three modes are within 0.0014 test macro F1 of each other, so on this extract the redaction mode makes no real difference. A paired count on the 1,190 test complaints says the same: against mask, keep changes 24 predictions, gets 8 right that mask got wrong and 7 wrong that mask got right; drop changes 14 predictions, 6 each way. A likely reason: placeholders are in 76 to 90 percent of the complaints of every class in the extract, so a placeholder token gets a low IDF weight and says little about the class, whatever it is called. Mask stays the default. The tuned setting was picked with mask, which if anything favours mask, and it still did not come out ahead. One training narrative is empty after drop because it was only placeholders. All numbers are in [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json).
 
-Raw numbers: [docs/results/tuning.json](docs/results/tuning.json), [docs/results/baseline_product.json](docs/results/baseline_product.json), [docs/results/bench.json](docs/results/bench.json), [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json), [docs/results/split_gap.json](docs/results/split_gap.json), [docs/results/issue_labels.json](docs/results/issue_labels.json) and [docs/results/issue_model.json](docs/results/issue_model.json).
+Raw numbers: [docs/results/tuning.json](docs/results/tuning.json), [docs/results/baseline_product.json](docs/results/baseline_product.json), [docs/results/bert_product.json](docs/results/bert_product.json), [docs/results/bench.json](docs/results/bench.json), [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json), [docs/results/split_gap.json](docs/results/split_gap.json), [docs/results/issue_labels.json](docs/results/issue_labels.json) and [docs/results/issue_model.json](docs/results/issue_model.json).
 
 ## How to run
 
@@ -239,12 +277,13 @@ Needs Python 3.12 or newer.
 ```
 python -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt          # on linux, install cpu torch first: pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -e .
 
 pytest -q                                # all tests, offline
 python -m complaint_sorter.tune          # try 20 settings on the validation window, about 3 minutes here
 python -m complaint_sorter.run           # train the chosen product setting and the issue models, score both on the test window, about 2.5 minutes here
+python -m complaint_sorter.transformer   # fine-tune the small BERT on cpu, downloads about 43 MB once, about 6.5 minutes here
 python -m complaint_sorter.bench         # latency and throughput of the saved model
 python -m complaint_sorter.ablation      # keep vs mask vs drop on the same rows, about 1 minute here
 python -m complaint_sorter.splitgap      # time split vs 5 random splits of the same sizes, about 1.5 minutes here
@@ -268,7 +307,7 @@ How the pieces work, in plain terms: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md
 - The extract is capped per class and quarter, so it is close to balanced. On the real stream credit reporting is most complaints, and accuracy there would be different. A full-data run is on the roadmap.
 - Labels are what consumers picked on the CFPB form, not checked routing decisions. Some are wrong, which puts a ceiling on any score.
 - Narratives are cut to the first 4,000 characters.
-- The transformer comparison is not built yet, so product and issue both come from TF-IDF models.
+- The small BERT only reads the first 256 tokens of a complaint, and its settings (learning rate, epochs, batch size) were not tuned beyond the 4 vs 8 epoch check. The app and the issue models still use TF-IDF only.
 - The issue model trusts the product model: a wrong product always gives a wrong issue. A joint model that ranks (product, issue) pairs could recover some of those, and is not tried here.
 - The issue table is a judgement call where an old issue was split into several new ones. Those are dropped unless the new form lists the old name as a sub-issue, and some merges (for example billing statement problems into `making_payments` for credit cards) are the closest fit, not an exact match.
 - The app is a study tool for one complaint at a time. It is not a production routing service and has no authentication or logging.

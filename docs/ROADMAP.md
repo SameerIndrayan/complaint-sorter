@@ -2,7 +2,6 @@
 
 The first session built the foundation on `main`: the data fetch script and committed extract, the label map, cleaning, the time split, the TF-IDF baseline, metrics, the benchmark, the Streamlit chat page, tests and CI. Everything below comes next, one pull request per item, in this order.
 
-6. **Fine-tune a small BERT on CPU**: Add transformer.py that fine-tunes google/bert_uncased_L-4_H-256_A-4 (Apache-2.0, anonymous download) with Hugging Face transformers and PyTorch CPU on a capped training sample, with max length 256 and a fixed seed, and records training time.
 7. **Benchmark both models side by side**: Extend bench.py to time the BERT model (single complaint latency p50/p95 and batch throughput on CPU) next to the baseline, plus training time for each.
 8. **Bootstrap confidence interval on the macro F1 difference**: Add a paired bootstrap over test complaints (resample rows, score both models on the same resample) giving a 95 percent interval for macro F1 of each model and for their difference.
 9. **Calibration curve and expected calibration error**: Compute expected calibration error (ECE) with equal-width bins and draw a reliability curve for each model on the test window.
@@ -34,3 +33,4 @@ The first session built the foundation on `main`: the data fetch script and comm
 - Measured how much a random split inflates the scores (`splitgap.py`). Random splits of the same sizes score 0.793 test macro F1 on average against 0.751 on the time split.
 - Mapped CFPB issue names across the taxonomy changes (`labels.py`, checked by `issues.py`). 236 (product, issue) names go to 72 stable issues or an explicit drop. In the test window, issue names new to the train window fall from 6.4 to 0.2 percent of complaints.
 - Predicted the issue within the predicted product (`issue_model.py`), one TF-IDF logistic regression per product class. Test issue top-1 and top-3 are 0.603 and 0.889 with the true product and 0.476 and 0.686 with the predicted product.
+- Fine-tuned the small BERT on CPU (`transformer.py`), 4 layers and 256 hidden, max length 256, seed 0. Test macro F1 is 0.743 against 0.751 for TF-IDF, with 378 s of training against 12.6 s.
