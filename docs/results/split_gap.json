@@ -36,6 +36,16 @@
       "test": "7bf44f15296ecec9fead30d0e3d3f901b79c5303fc04686053269cac93beb6d6"
     },
     "test_unseen_product_name_share": 0.40336134453781514,
+    "test_accuracy_by_name": {
+      "seen_name": {
+        "n": 710,
+        "accuracy": 0.7450704225352113
+      },
+      "new_name": {
+        "n": 480,
+        "accuracy": 0.7541666666666667
+      }
+    },
     "val": {
       "n": 600,
       "macro_f1": 0.8004359356671777,
@@ -98,6 +108,16 @@
         "test": "9583931ddabc3f54086ff654630f92224ef2d3bb2e483975f0648bf727f7ede5"
       },
       "test_unseen_product_name_share": 0.0,
+      "test_accuracy_by_name": {
+        "seen_name": {
+          "n": 1190,
+          "accuracy": 0.7924369747899159
+        },
+        "new_name": {
+          "n": 0,
+          "accuracy": null
+        }
+      },
       "val": {
         "n": 600,
         "macro_f1": 0.7708549052534168,
@@ -159,6 +179,16 @@
         "test": "4602bd486b4110a736c6ed236c2f1e10bdaf6ca3fc841dd0d78d95ce1d5c80c0"
       },
       "test_unseen_product_name_share": 0.0,
+      "test_accuracy_by_name": {
+        "seen_name": {
+          "n": 1190,
+          "accuracy": 0.7983193277310925
+        },
+        "new_name": {
+          "n": 0,
+          "accuracy": null
+        }
+      },
       "val": {
         "n": 600,
         "macro_f1": 0.7656009313104248,
@@ -220,6 +250,16 @@
         "test": "a929ca96c3a5bc0645a82f717c140c068669da861ed0de6a88d1c45dc757932a"
       },
       "test_unseen_product_name_share": 0.0,
+      "test_accuracy_by_name": {
+        "seen_name": {
+          "n": 1190,
+          "accuracy": 0.7840336134453781
+        },
+        "new_name": {
+          "n": 0,
+          "accuracy": null
+        }
+      },
       "val": {
         "n": 600,
         "macro_f1": 0.8198395873777361,
@@ -281,6 +321,16 @@
         "test": "fdb2d506b37302e899cc3ffa64d5d501b7bed4524c2cc50c5935a20b6ae88fa6"
       },
       "test_unseen_product_name_share": 0.0,
+      "test_accuracy_by_name": {
+        "seen_name": {
+          "n": 1190,
+          "accuracy": 0.7907563025210084
+        },
+        "new_name": {
+          "n": 0,
+          "accuracy": null
+        }
+      },
       "val": {
         "n": 600,
         "macro_f1": 0.7837472459035357,
@@ -342,6 +392,16 @@
         "test": "82121008a86bbc5d0b696086b0e8e63976dafc0663238854f00c197837757d2e"
       },
       "test_unseen_product_name_share": 0.0,
+      "test_accuracy_by_name": {
+        "seen_name": {
+          "n": 1190,
+          "accuracy": 0.7966386554621848
+        },
+        "new_name": {
+          "n": 0,
+          "accuracy": null
+        }
+      },
       "val": {
         "n": 600,
         "macro_f1": 0.7871238073776206,

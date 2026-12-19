@@ -26,6 +26,16 @@ def unseen_name_share(train: pd.DataFrame, test: pd.DataFrame) -> float:
     return float((~test["product"].isin(seen)).mean()) if len(test) else 0.0
 
 
+def accuracy_by_name_seen(train: pd.DataFrame, test: pd.DataFrame, pred) -> dict:
+    """test accuracy for complaints whose raw product name is in train vs ones whose name is new"""
+    seen = test["product"].isin(set(train["product"]))
+    ok = test["product_class"].to_numpy() == pred
+    out = {}
+    for key, mask in (("seen_name", seen.to_numpy()), ("new_name", ~seen.to_numpy())):
+        out[key] = {"n": int(mask.sum()), "accuracy": float(ok[mask].mean()) if mask.any() else None}  # none when the group is empty
+    return out
+
+
 def score_parts(parts: dict[str, pd.DataFrame], settings: dict, max_features: int) -> dict:
     """fit on train, score val and test, same code path for both kinds of split"""
     model = TfidfBaseline(max_features=max_features, **settings)
@@ -34,6 +44,8 @@ def score_parts(parts: dict[str, pd.DataFrame], settings: dict, max_features: in
         "split": describe(parts),
         "row_ids": {name: ids_fingerprint(p["complaint_id"]) for name, p in parts.items()},
         "test_unseen_product_name_share": unseen_name_share(parts["train"], parts["test"]),
+        "test_accuracy_by_name": accuracy_by_name_seen(parts["train"], parts["test"],
+                                                       model.predict(parts["test"]["text"].tolist())),
     }
     for name in ("val", "test"):
         p = parts[name]

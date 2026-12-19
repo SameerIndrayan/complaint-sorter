@@ -7,7 +7,7 @@ from complaint_sorter.labels import CLASSES
 from complaint_sorter.ablation import ids_fingerprint
 from complaint_sorter.run import load_extract
 from complaint_sorter.split import random_split, time_split
-from complaint_sorter.splitgap import main, split_gap, summarize_gap, unseen_name_share
+from complaint_sorter.splitgap import accuracy_by_name_seen, main, split_gap, summarize_gap, unseen_name_share
 
 SETTINGS = {"classifier": "logreg", "features": "word", "alpha": 0.25}  # cheap setting so the test stays quick
 
@@ -77,6 +77,17 @@ def test_unseen_name_share_hand_counted():
     train = pd.DataFrame({"product": ["Credit card or prepaid card", "Mortgage"]})
     test = pd.DataFrame({"product": ["Credit card", "Mortgage", "Prepaid card", "Mortgage"]})
     assert unseen_name_share(train, test) == pytest.approx(2 / 4)  # credit card and prepaid card are new names
+
+
+def test_accuracy_by_name_seen_hand_counted():
+    train = pd.DataFrame({"product": ["Credit card or prepaid card", "Mortgage"]})
+    test = pd.DataFrame({"product": ["Credit card", "Mortgage", "Prepaid card", "Mortgage"],
+                         "product_class": ["credit_card", "mortgage", "prepaid_card", "mortgage"]})
+    pred = ["credit_card", "mortgage", "credit_card", "credit_card"]  # new names 1 of 2 right, seen names 1 of 2 right
+    got = accuracy_by_name_seen(train, test, pred)
+    assert got == {"seen_name": {"n": 2, "accuracy": 0.5}, "new_name": {"n": 2, "accuracy": 0.5}}
+    got = accuracy_by_name_seen(test, test, test["product_class"].to_numpy())
+    assert got["new_name"] == {"n": 0, "accuracy": None}  # nothing new when train has every name
 
 
 def test_time_test_has_unseen_names_random_does_not(result):
