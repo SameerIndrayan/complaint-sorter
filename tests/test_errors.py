@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pandas as pd
 import pytest
@@ -10,6 +11,9 @@ from complaint_sorter.errors import (CAUSES, TAGS, cause_shares, draw_sample, he
                                      wilson_interval)
 from complaint_sorter.labels import CLASSES as ALL
 
+ROOT = Path(__file__).resolve().parents[1]
+CSV = ROOT / "docs/results/error_sample.csv"
+JSON = ROOT / "docs/results/errors.json"
 
 
 def test_strong_classes_on_hand_strings():
@@ -137,6 +141,18 @@ def test_draw_sample_is_fixed_and_sorted():
     assert a["complaint_id"].is_monotonic_increasing
     with pytest.raises(ValueError):
         draw_sample(errs, n=51)
+
+
+def test_committed_hand_labels():
+    hand = read_labels(CSV)
+    assert len(hand) == 100
+    assert (hand["cause"] != "").all() and (hand["note"] != "").all()  # every row labelled with a reason
+    assert (hand["true_class"] != hand["predicted"]).all()  # only errors
+    shares = cause_shares(hand["cause"].tolist())
+    saved = json.loads(JSON.read_text())["hand_labels"]
+    assert saved["n"] == 100
+    assert {c: v["count"] for c, v in saved["causes"].items()} == {c: v["count"] for c, v in shares.items()}  # json matches the csv
+    assert set(saved["causes"]) == set(CAUSES)
 
 
 def test_summarise_labels_cross_table():

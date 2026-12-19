@@ -1,0 +1,286 @@
+{
+  "window": "test",
+  "n": 1190,
+  "heavy_redaction_threshold": 0.1,
+  "seen_products_in_train": [
+    "Checking or savings account",
+    "Credit card or prepaid card",
+    "Credit reporting, credit repair services, or other personal consumer reports",
+    "Debt collection",
+    "Money transfer, virtual currency, or money service",
+    "Mortgage",
+    "Payday loan, title loan, or personal loan",
+    "Student loan",
+    "Vehicle loan or lease"
+  ],
+  "models": {
+    "tfidf": {
+      "results": "docs/results/baseline_product.json",
+      "errors": 299,
+      "correct": 891,
+      "tags": {
+        "taxonomy_drift": {
+          "errors_tagged": 118,
+          "share_of_errors": 0.39464882943143814
+        },
+        "heavy_redaction": {
+          "errors_tagged": 54,
+          "share_of_errors": 0.1806020066889632
+        },
+        "multi_product": {
+          "errors_tagged": 21,
+          "share_of_errors": 0.07023411371237458
+        },
+        "near_duplicate_issue": {
+          "errors_tagged": 52,
+          "share_of_errors": 0.17391304347826086
+        }
+      },
+      "base_tags": {
+        "taxonomy_drift": {
+          "rows": 480,
+          "share_of_errors": 0.39464882943143814,
+          "share_of_correct": 0.4062850729517396,
+          "error_rate_when_tagged": 0.24583333333333332,
+          "error_rate_when_not": 0.2549295774647887
+        },
+        "heavy_redaction": {
+          "rows": 147,
+          "share_of_errors": 0.1806020066889632,
+          "share_of_correct": 0.10437710437710437,
+          "error_rate_when_tagged": 0.3673469387755102,
+          "error_rate_when_not": 0.2348993288590604
+        },
+        "two_class_terms": {
+          "rows": 137,
+          "share_of_errors": 0.13043478260869565,
+          "share_of_correct": 0.10998877665544332,
+          "error_rate_when_tagged": 0.2846715328467153,
+          "error_rate_when_not": 0.24691358024691357
+        },
+        "issue_in_other_class": {
+          "rows": 652,
+          "share_of_errors": 0.5250836120401338,
+          "share_of_correct": 0.5555555555555556,
+          "error_rate_when_tagged": 0.24079754601226994,
+          "error_rate_when_not": 0.26394052044609667
+        }
+      },
+      "errors_with_no_tag": 126,
+      "errors_with_no_tag_except_drift": 189
+    },
+    "bert": {
+      "results": "docs/results/bert_product.json",
+      "errors": 309,
+      "correct": 881,
+      "tags": {
+        "taxonomy_drift": {
+          "errors_tagged": 126,
+          "share_of_errors": 0.4077669902912621
+        },
+        "heavy_redaction": {
+          "errors_tagged": 46,
+          "share_of_errors": 0.1488673139158576
+        },
+        "multi_product": {
+          "errors_tagged": 22,
+          "share_of_errors": 0.07119741100323625
+        },
+        "near_duplicate_issue": {
+          "errors_tagged": 47,
+          "share_of_errors": 0.15210355987055016
+        }
+      },
+      "base_tags": {
+        "taxonomy_drift": {
+          "rows": 480,
+          "share_of_errors": 0.4077669902912621,
+          "share_of_correct": 0.4018161180476731,
+          "error_rate_when_tagged": 0.2625,
+          "error_rate_when_not": 0.2577464788732394
+        },
+        "heavy_redaction": {
+          "rows": 147,
+          "share_of_errors": 0.1488673139158576,
+          "share_of_correct": 0.11464245175936436,
+          "error_rate_when_tagged": 0.3129251700680272,
+          "error_rate_when_not": 0.2521572387344199
+        },
+        "two_class_terms": {
+          "rows": 137,
+          "share_of_errors": 0.11974110032362459,
+          "share_of_correct": 0.11350737797956867,
+          "error_rate_when_tagged": 0.27007299270072993,
+          "error_rate_when_not": 0.258309591642925
+        },
+        "issue_in_other_class": {
+          "rows": 652,
+          "share_of_errors": 0.4627831715210356,
+          "share_of_correct": 0.5777525539160046,
+          "error_rate_when_tagged": 0.21932515337423314,
+          "error_rate_when_not": 0.30855018587360594
+        }
+      },
+      "errors_with_no_tag": 133,
+      "errors_with_no_tag_except_drift": 210
+    }
+  },
+  "overlap": {
+    "both_wrong": 225,
+    "only_tfidf_wrong": 74,
+    "only_bert_wrong": 84,
+    "both_wrong_same_class": 179
+  },
+  "hand_labels": {
+    "n": 100,
+    "causes": {
+      "both_products": {
+        "count": 20,
+        "share": 0.2,
+        "ci95": [
+          0.1333659225590988,
+          0.28883096192650237
+        ]
+      },
+      "shared_issue": {
+        "count": 4,
+        "share": 0.04,
+        "ci95": [
+          0.015663050551848016,
+          0.09837217232607373
+        ]
+      },
+      "filed_elsewhere": {
+        "count": 22,
+        "share": 0.22,
+        "ci95": [
+          0.15001174503655804,
+          0.3107053471500031
+        ]
+      },
+      "third_product": {
+        "count": 7,
+        "share": 0.07,
+        "ci95": [
+          0.034318824364064096,
+          0.13749671006529757
+        ]
+      },
+      "redaction": {
+        "count": 7,
+        "share": 0.07,
+        "ci95": [
+          0.034318824364064096,
+          0.13749671006529757
+        ]
+      },
+      "vague": {
+        "count": 21,
+        "share": 0.21,
+        "ci95": [
+          0.14165549531645788,
+          0.2998014930196232
+        ]
+      },
+      "model_miss": {
+        "count": 19,
+        "share": 0.19,
+        "ci95": [
+          0.1251465399270426,
+          0.27779024070807856
+        ]
+      }
+    },
+    "cause_vs_tags": {
+      "both_products": {
+        "rows": 20,
+        "taxonomy_drift": 10,
+        "heavy_redaction": 4,
+        "multi_product": 7,
+        "near_duplicate_issue": 5
+      },
+      "shared_issue": {
+        "rows": 4,
+        "taxonomy_drift": 3,
+        "heavy_redaction": 0,
+        "multi_product": 1,
+        "near_duplicate_issue": 4
+      },
+      "filed_elsewhere": {
+        "rows": 22,
+        "taxonomy_drift": 5,
+        "heavy_redaction": 6,
+        "multi_product": 1,
+        "near_duplicate_issue": 0
+      },
+      "third_product": {
+        "rows": 7,
+        "taxonomy_drift": 3,
+        "heavy_redaction": 0,
+        "multi_product": 0,
+        "near_duplicate_issue": 2
+      },
+      "redaction": {
+        "rows": 7,
+        "taxonomy_drift": 1,
+        "heavy_redaction": 1,
+        "multi_product": 0,
+        "near_duplicate_issue": 0
+      },
+      "vague": {
+        "rows": 21,
+        "taxonomy_drift": 7,
+        "heavy_redaction": 2,
+        "multi_product": 0,
+        "near_duplicate_issue": 3
+      },
+      "model_miss": {
+        "rows": 19,
+        "taxonomy_drift": 5,
+        "heavy_redaction": 6,
+        "multi_product": 0,
+        "near_duplicate_issue": 4
+      }
+    },
+    "top_swaps": [
+      {
+        "true": "debt_collection",
+        "predicted": "credit_reporting",
+        "count": 11
+      },
+      {
+        "true": "money_transfer",
+        "predicted": "checking_savings",
+        "count": 10
+      },
+      {
+        "true": "vehicle_loan",
+        "predicted": "personal_loan",
+        "count": 5
+      },
+      {
+        "true": "checking_savings",
+        "predicted": "money_transfer",
+        "count": 4
+      },
+      {
+        "true": "mortgage",
+        "predicted": "personal_loan",
+        "count": 4
+      }
+    ],
+    "model": "tfidf",
+    "labels": "docs/results/error_sample.csv",
+    "seed": 0,
+    "drawn_from_errors": 299,
+    "bert_right_on_sample": {
+      "both_products": 6,
+      "shared_issue": 0,
+      "filed_elsewhere": 2,
+      "third_product": 0,
+      "redaction": 1,
+      "vague": 3,
+      "model_miss": 11
+    }
+  }
+}
