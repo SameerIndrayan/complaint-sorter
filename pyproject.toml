@@ -17,6 +17,7 @@ dependencies = [
   "requests>=2.31",
   "pyarrow>=15",
   "streamlit>=1.37",
+  "matplotlib>=3.8",
   "torch>=2.4",
   "transformers>=5.0",
 ]

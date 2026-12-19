@@ -62,6 +62,10 @@ flowchart LR
     B --> BS[bootstrap.py<br/>paired 95% interval on macro F1 gap]
     T --> BS
     BS --> R
+    B --> CA[calibration.py<br/>ECE and reliability curves]
+    T --> CA
+    CA --> R
+    CA --> FG[(docs/figures)]
     E -. planned .-> ER[errors.py and report.py]
 ```
 
@@ -77,6 +81,7 @@ python -m complaint_sorter.run
 python -m complaint_sorter.transformer
 python -m complaint_sorter.bench
 python -m complaint_sorter.bootstrap
+python -m complaint_sorter.calibration
 python -m complaint_sorter.ablation
 python -m complaint_sorter.splitgap
 python -m complaint_sorter.issues --raw-dir data/raw
@@ -178,6 +183,33 @@ The interval for the difference contains 0, so this test window cannot tell the 
 Pairing matters here. The two models' resampled scores have a correlation of about 0.63, because a resample full of easy complaints is easy for both. The paired standard deviation of the gap (0.0105) is well below the 0.0172 that two independent resamples would give, so an unpaired comparison would report an interval about 1.6 times too wide. Even with pairing, a gap of about 0.02 macro F1 would be needed to call it at this test size.
 
 The point values match the macro F1 that `run.py` and `transformer.py` wrote (the script checks this and records `matches_run_json: true`), so the interval belongs to the same saved models as the tables above. With the scores tied, the choice between the models comes down to cost, below.
+
+### Does the confidence mean anything? Calibration
+
+The chat page shows a confidence next to the product. If the model says 0.8, about 8 in 10 such complaints should be right. `python -m complaint_sorter.calibration` loads both saved models, takes the probability of the top class for each of the 1,190 test complaints, and checks that claim. Before scoring, it checks that every probability row sums to 1 (within 1e-6), that each top-3 list is sorted high to low with no class twice, and that the first top-3 guess is the argmax of the probabilities. It stops if any check fails.
+
+Expected calibration error (ECE) puts the complaints into 10 equal-width bins by confidence, (0, 0.1], (0.1, 0.2] and so on up to (0.9, 1]. In each bin it takes the gap between the accuracy and the mean confidence, then averages the gaps weighted by how many complaints fall in each bin. 0 means the confidence is exactly as often right as it says. From [docs/results/calibration.json](docs/results/calibration.json):
+
+| test window | tuned TF-IDF SVM | small BERT |
+|---|---|---|
+| accuracy | 0.749 | 0.740 |
+| mean top class confidence | 0.666 | 0.761 |
+| ECE, 10 bins | 0.0840 | 0.0579 |
+| ECE, 5 / 15 / 20 bins | 0.0840 / 0.0844 / 0.0852 | 0.0399 / 0.0532 / 0.0589 |
+| worst bin gap (MCE), 10 bins | 0.185 | 0.188 |
+| Brier score | 0.3788 | 0.3924 |
+| log loss | 0.8575 | 0.8670 |
+
+![Reliability curves of both models on the test window](docs/figures/reliability_both.png)
+
+The two models miss in opposite directions:
+
+- **TF-IDF is underconfident.** Its mean confidence (0.666) is 0.083 below its accuracy (0.749), and every bin with more than 3 complaints is above the diagonal. The 307 complaints at 0.8 to 0.9 have a mean confidence of 0.850 and are right 92.8 percent of the time; the 248 at 0.7 to 0.8 say 0.753 and are right 87.9 percent of the time. A 0.75 on the chat page is closer to 0.88 in practice.
+- **BERT is overconfident in the middle.** At 0.6 to 0.7 (95 complaints) it says 0.650 and is right 52.6 percent of the time, at 0.7 to 0.8 (171) it says 0.755 and is right 66.1 percent. Its lowest bins are underconfident and the top bin (235 complaints, 0.937 vs 0.979) is a little underconfident too, so the errors partly cancel and the mean is only 0.021 above accuracy.
+
+The TF-IDF underconfidence is not drift between train and test. On the validation window it is larger (confidence 0.670, accuracy 0.800, ECE 0.130). It comes from how scikit-learn turns the SVM scores into probabilities. `CalibratedClassifierCV` fits one sigmoid per class, class against the rest, on 3 folds of the train window. Each sigmoid only sees its own class's score, not that this score beat nine others, so the top class gets less than it should. The script follows the steps for the test window: the top one-vs-rest sigmoid averages 0.700, dividing each row by its sum brings each fold to 0.684, 0.683 and 0.659, and averaging the three folds gives the final 0.666. BERT's softmax is fit on all 10 classes at once and lands closer, though it picked its best epoch on validation accuracy (where its ECE is 0.038), which flatters that number.
+
+Some caveats on the numbers. ECE depends on the bins: BERT's moves from 0.040 with 5 bins to 0.059 with 20, while TF-IDF's barely moves because its gap has the same sign in every bin. The worst bin gap (MCE) is set by bins of 3 complaints (TF-IDF) and 1 complaint (BERT) at 0.1 to 0.2, so it says little here. Brier score and log loss, which also reward being right and sure, slightly favour TF-IDF, so lower ECE does not make BERT the better probability model overall. A temperature or per-class rescaling fit on the validation window could fix most of the TF-IDF gap and is not tried here. Per-model figures: [docs/figures/reliability_tfidf.png](docs/figures/reliability_tfidf.png) and [docs/figures/reliability_bert.png](docs/figures/reliability_bert.png). The script also checks that each saved model reproduces the accuracy in its run json (`matches_run_json: true` for both).
 
 ### Cost: training and scoring time, both models
 
@@ -316,7 +348,7 @@ Per-class F1 on the test window:
 
 The three modes are within 0.0014 test macro F1 of each other, so on this extract the redaction mode makes no real difference. A paired count on the 1,190 test complaints says the same: against mask, keep changes 24 predictions, gets 8 right that mask got wrong and 7 wrong that mask got right; drop changes 14 predictions, 6 each way. A likely reason: placeholders are in 76 to 90 percent of the complaints of every class in the extract, so a placeholder token gets a low IDF weight and says little about the class, whatever it is called. Mask stays the default. The tuned setting was picked with mask, which if anything favours mask, and it still did not come out ahead. One training narrative is empty after drop because it was only placeholders. All numbers are in [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json).
 
-Raw numbers: [docs/results/tuning.json](docs/results/tuning.json), [docs/results/baseline_product.json](docs/results/baseline_product.json), [docs/results/bert_product.json](docs/results/bert_product.json), [docs/results/bench.json](docs/results/bench.json), [docs/results/bench_1_thread.json](docs/results/bench_1_thread.json), [docs/results/bootstrap.json](docs/results/bootstrap.json), [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json), [docs/results/split_gap.json](docs/results/split_gap.json), [docs/results/issue_labels.json](docs/results/issue_labels.json) and [docs/results/issue_model.json](docs/results/issue_model.json).
+Raw numbers: [docs/results/tuning.json](docs/results/tuning.json), [docs/results/baseline_product.json](docs/results/baseline_product.json), [docs/results/bert_product.json](docs/results/bert_product.json), [docs/results/bench.json](docs/results/bench.json), [docs/results/bench_1_thread.json](docs/results/bench_1_thread.json), [docs/results/bootstrap.json](docs/results/bootstrap.json), [docs/results/calibration.json](docs/results/calibration.json), [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json), [docs/results/split_gap.json](docs/results/split_gap.json), [docs/results/issue_labels.json](docs/results/issue_labels.json) and [docs/results/issue_model.json](docs/results/issue_model.json).
 
 ## How to run
 
@@ -334,6 +366,7 @@ python -m complaint_sorter.run           # train the chosen product setting and 
 python -m complaint_sorter.transformer   # fine-tune the small BERT on cpu, downloads about 43 MB once, about 6.5 minutes here
 python -m complaint_sorter.bench         # latency, throughput and train time of both saved models, about 15 s here
 python -m complaint_sorter.bootstrap     # paired bootstrap interval on the macro F1 gap of both saved models, about 7 s here
+python -m complaint_sorter.calibration   # ece and reliability figures of both saved models, about 12 s here
 python -m complaint_sorter.ablation      # keep vs mask vs drop on the same rows, about 1 minute here
 python -m complaint_sorter.splitgap      # time split vs 5 random splits of the same sizes, about 1.5 minutes here
 python -m complaint_sorter.issues        # issue table coverage and issue name drift on the extract
@@ -357,6 +390,7 @@ How the pieces work, in plain terms: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md
 - Labels are what consumers picked on the CFPB form, not checked routing decisions. Some are wrong, which puts a ceiling on any score.
 - Narratives are cut to the first 4,000 characters.
 - The small BERT only reads the first 256 tokens of a complaint, and its settings (learning rate, epochs, batch size) were not tuned beyond the 4 vs 8 epoch check. The app and the issue models still use TF-IDF only.
+- The confidences on the chat page are the raw model probabilities. The TF-IDF ones run about 0.08 low on average (calibration section above) and are not rescaled yet.
 - The issue model trusts the product model: a wrong product always gives a wrong issue. A joint model that ranks (product, issue) pairs could recover some of those, and is not tried here.
 - The issue table is a judgement call where an old issue was split into several new ones. Those are dropped unless the new form lists the old name as a sub-issue, and some merges (for example billing statement problems into `making_payments` for credit cards) are the closest fit, not an exact match.
 - The app is a study tool for one complaint at a time. It is not a production routing service and has no authentication or logging.

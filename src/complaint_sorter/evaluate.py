@@ -1,4 +1,5 @@
-"""per-class precision, recall and f1 from a confusion matrix, top-k accuracy and a paired bootstrap on macro f1
+"""per-class precision, recall and f1 from a confusion matrix, top-k accuracy, a paired bootstrap on macro f1
+and expected calibration error with equal-width bins
 
 written out by hand instead of calling sklearn.metrics so every number in the
 report can be traced back to counts in one matrix
@@ -140,3 +141,74 @@ def paired_bootstrap(y_true: Sequence[str], pred_a: Sequence[str], pred_b: Seque
     out["diff"]["share_b_better"] = float((diff < 0).mean())
     out["diff"]["share_tied"] = float((diff == 0).mean())
     return out
+
+
+def check_probabilities(proba: np.ndarray, tol: float = 1e-6) -> None:
+    """every row a proper distribution, raises if not"""
+    proba = np.asarray(proba, dtype=float)
+    if proba.ndim != 2 or proba.shape[0] == 0:
+        raise ValueError(f"need a non empty rows x classes array, got shape {proba.shape}")
+    if not np.isfinite(proba).all() or (proba < -tol).any() or (proba > 1 + tol).any():
+        raise ValueError("probabilities must be finite and inside 0 to 1")
+    worst = float(np.abs(proba.sum(axis=1) - 1.0).max())  # biggest miss from 1 over all rows
+    if worst > tol:
+        raise ValueError(f"a row sums to 1 +- {worst:.2e}, more than {tol}")
+
+
+def check_top_k(ranked: Sequence[Sequence[tuple[str, float]]]) -> None:
+    """top-k lists highest first with no class twice, raises if not"""
+    for i, row in enumerate(ranked):
+        probs = [p for _, p in row]
+        if any(a < b for a, b in zip(probs, probs[1:])):
+            raise ValueError(f"row {i} top-k not sorted high to low: {probs}")
+        if len({c for c, _ in row}) != len(row):
+            raise ValueError(f"row {i} has a class twice")
+
+
+def bin_index(confidence: np.ndarray, n_bins: int) -> np.ndarray:
+    """equal-width bins (0, 1/b], (1/b, 2/b] ... (1 - 1/b, 1], a value on an edge goes to the lower bin"""
+    edges = np.arange(n_bins + 1) / n_bins  # i / b is exact, linspace would give 0.7000000000000001
+    idx = np.searchsorted(edges, confidence, side="left") - 1  # edges[i] < c <= edges[i + 1]
+    return np.clip(idx, 0, n_bins - 1)  # confidence 0 joins the first bin
+
+
+def calibration_bins(confidence: Sequence[float], correct: Sequence[bool], n_bins: int = 10) -> list[dict]:
+    """per bin count, mean confidence and accuracy, empty bins kept with none so the curve shows the gap"""
+    conf = np.asarray(confidence, dtype=float)
+    hit = np.asarray(correct, dtype=float)
+    if conf.shape != hit.shape or conf.ndim != 1:
+        raise ValueError("confidence and correct need the same 1d shape")
+    if n_bins < 1:
+        raise ValueError("need at least one bin")
+    if ((conf < 0) | (conf > 1)).any():
+        raise ValueError("confidence must be inside 0 to 1")
+    idx = bin_index(conf, n_bins)
+    count = np.bincount(idx, minlength=n_bins)
+    conf_sum = np.bincount(idx, weights=conf, minlength=n_bins)
+    hit_sum = np.bincount(idx, weights=hit, minlength=n_bins)
+    out = []
+    for i in range(n_bins):
+        n = int(count[i])
+        out.append({
+            "low": i / n_bins,
+            "high": (i + 1) / n_bins,
+            "count": n,
+            "mean_confidence": float(conf_sum[i] / n) if n else None,
+            "accuracy": float(hit_sum[i] / n) if n else None,
+        })
+    return out
+
+
+def expected_calibration_error(confidence: Sequence[float], correct: Sequence[bool], n_bins: int = 10) -> float:
+    """sum over bins of share of rows in the bin times abs(accuracy - mean confidence)"""
+    bins = calibration_bins(confidence, correct, n_bins)
+    total = sum(b["count"] for b in bins)
+    if total == 0:
+        raise ValueError("nothing to score")
+    return float(sum(b["count"] / total * abs(b["accuracy"] - b["mean_confidence"]) for b in bins if b["count"]))
+
+
+def max_calibration_error(confidence: Sequence[float], correct: Sequence[bool], n_bins: int = 10) -> float:
+    """worst single bin gap, a small bin can drive it so read it with the counts"""
+    bins = calibration_bins(confidence, correct, n_bins)
+    return float(max(abs(b["accuracy"] - b["mean_confidence"]) for b in bins if b["count"]))

@@ -2,7 +2,9 @@ import numpy as np
 import pytest
 from sklearn.metrics import f1_score, precision_recall_fscore_support
 
-from complaint_sorter.evaluate import confusion, per_class, summarize, top_k_accuracy
+from complaint_sorter.evaluate import (bin_index, calibration_bins, check_probabilities, check_top_k, confusion,
+                                       expected_calibration_error, max_calibration_error, per_class, summarize,
+                                       top_k_accuracy)
 
 LABELS = ["a", "b", "c"]
 # 12 rows worked out on paper
@@ -152,3 +154,73 @@ def test_bootstrap_bad_input():
         paired_bootstrap([], [], [], LABELS)
     with pytest.raises(KeyError):
         paired_bootstrap(["a"], ["q"], ["a"], LABELS)
+
+
+# calibration, 8 rows worked out on paper with 10 bins
+CONF = [0.95, 0.92, 0.85, 0.70, 0.65, 0.62, 0.40, 0.35]
+HIT = [1, 1, 0, 1, 0, 0, 1, 0]
+# bin (0.9, 1]   0.95 0.92       conf sum 1.87  hits 2  gap |1.87 - 2| = 0.13
+# bin (0.8, 0.9] 0.85            conf sum 0.85  hits 0  gap 0.85
+# bin (0.6, 0.7] 0.70 0.65 0.62  conf sum 1.97  hits 1  gap 0.97  (0.70 sits on the edge so it goes down)
+# bin (0.3, 0.4] 0.40 0.35       conf sum 0.75  hits 1  gap 0.25  (same for 0.40)
+# ece = sum of gaps / 8 = 2.2 / 8 = 0.275
+
+
+def test_ece_matches_hand_value():
+    assert expected_calibration_error(CONF, HIT, n_bins=10) == pytest.approx(0.275)
+
+
+def test_calibration_bins_by_hand():
+    bins = calibration_bins(CONF, HIT, n_bins=10)
+    assert [b["count"] for b in bins] == [0, 0, 0, 2, 0, 0, 3, 0, 1, 2]
+    assert bins[6]["mean_confidence"] == pytest.approx(1.97 / 3)
+    assert bins[6]["accuracy"] == pytest.approx(1 / 3)
+    assert bins[9]["accuracy"] == 1.0
+    assert bins[0]["accuracy"] is None and bins[0]["mean_confidence"] is None  # empty bin stays empty
+    assert (bins[3]["low"], bins[3]["high"]) == (0.3, 0.4)
+
+
+def test_mce_is_worst_bin():
+    assert max_calibration_error(CONF, HIT, n_bins=10) == pytest.approx(0.85)  # the lone 0.85 that was wrong
+
+
+def test_ece_two_bins_by_hand():
+    # (0, 0.5]: 0.3 0.45 0.5 hits 0 1 1, conf sum 1.25, gap 0.75   (0.5, 1]: 0.9 0.8 hits 1 0, conf sum 1.7, gap 0.7
+    assert expected_calibration_error([0.9, 0.8, 0.3, 0.45, 0.5], [1, 0, 0, 1, 1], n_bins=2) == pytest.approx(1.45 / 5)
+
+
+def test_bin_edges_go_to_the_lower_bin():
+    assert bin_index(np.array([0.0, 0.1, 0.1000001, 0.3, 0.7, 1.0]), 10).tolist() == [0, 0, 1, 2, 6, 9]
+
+
+def test_ece_extremes():
+    assert expected_calibration_error([0.8] * 5, [1, 1, 1, 1, 0]) == pytest.approx(0.0)  # 80 percent sure, 80 percent right
+    assert expected_calibration_error([1.0] * 3, [0, 0, 0]) == pytest.approx(1.0)  # sure and always wrong
+    assert expected_calibration_error([0.95, 0.15], [1, 0], n_bins=1) == pytest.approx(0.05)  # one bin is just mean conf minus accuracy
+
+
+def test_ece_rejects_bad_input():
+    with pytest.raises(ValueError):
+        expected_calibration_error([1.2], [1])
+    with pytest.raises(ValueError):
+        expected_calibration_error([0.5, 0.5], [1])
+    with pytest.raises(ValueError):
+        expected_calibration_error([], [])
+
+
+def test_check_probabilities():
+    check_probabilities(np.array([[0.2, 0.8], [0.5, 0.5]]))
+    with pytest.raises(ValueError):
+        check_probabilities(np.array([[0.2, 0.7]]))  # sums to 0.9
+    with pytest.raises(ValueError):
+        check_probabilities(np.array([[1.5, -0.5]]))  # sums to 1 but not probabilities
+    with pytest.raises(ValueError):
+        check_probabilities(np.array([0.5, 0.5]))  # one row needs to be 2d
+
+
+def test_check_top_k():
+    check_top_k([[("a", 0.6), ("b", 0.3), ("c", 0.1)], [("b", 0.5), ("a", 0.5)]])  # ties are fine
+    with pytest.raises(ValueError):
+        check_top_k([[("a", 0.3), ("b", 0.6)]])
+    with pytest.raises(ValueError):
+        check_top_k([[("a", 0.6), ("a", 0.3)]])

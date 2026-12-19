@@ -34,3 +34,6 @@ jobs:
 
       - name: issue table coverage on the extract
         run: python -m complaint_sorter.issues --out /tmp/issue_labels.json
+
+      - name: calibration of the tf-idf model
+        run: python -m complaint_sorter.calibration --models tfidf --results /tmp/baseline_product.json --out /tmp/calibration.json --fig-dir /tmp/figures  # tfidf only, same reason as the benchmark
