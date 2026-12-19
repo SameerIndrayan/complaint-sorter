@@ -328,10 +328,24 @@ It is used instead of p ± 1.96 × sqrt(p(1 − p)/n) because that simpler one g
 
 **Limits.** One person labelled each complaint once. Two of the groups, both products and filed elsewhere, blur into each other, so the note column says why each label was picked.
 
-## 15. The app (`predict.py`, `app/streamlit_app.py`)
+## 15. The report (`report.py`)
+
+Every step above writes a json file to `docs/results`. `report.py` reads those files and the hand-labelled csv and writes one markdown file, [FINDINGS.md](FINDINGS.md), that a manager can read top to bottom. It does not train or load a model, so it runs in about a second.
+
+Three choices keep the report honest:
+
+- **Generated, never typed.** Every number in it is formatted from a json value. If a model is retrained, rerunning `report.py` updates the report. `python -m complaint_sorter.report --check` renders it again and fails if the file on disk is different, and CI runs that check. A hand edit or a forgotten rerun fails the build.
+- **Verdicts follow the numbers.** Sentences such as "the two models are tied" come from a rule, not from the writer. The bootstrap sentence says tied only if the 95 percent interval on the gap contains 0. Otherwise it names the better model. The test changes the fixture's interval and checks that the sentence changes with it.
+- **Quotes are picked by a fixed rule.** For each hand-labelled cause the report quotes the first sampled complaint, by complaint id, cut to about 320 characters at a word boundary. Picking the most striking example would make each cause look clearer than it is. The narrative text comes from the committed extract, with the CFPB's own XXXX redaction left in.
+
+The test renders the report from a 3-class fixture whose numbers can be checked by hand. For example, the TF-IDF confusion matrix [[3, 1, 1], [1, 3, 0], [0, 0, 3]] gives class a a precision of 3/4, a recall of 3/5 and an F1 of 2/3. The test then looks for the row `| a | 0.750 | 0.600 | 0.667 |` in the output.
+
+Writing the quotes turned up one wrong hand label. The note on complaint 8012801 had been copied from another complaint (7743307, a RefiJet car loan refinance). Its real text is about Cash App freezing a paycheck that was deposited into the app, filed as checking. That fits both the true and the predicted queue, so the label moved from third product to both products.
+
+## 16. The app (`predict.py`, `app/streamlit_app.py`)
 
 `predict.route` cleans one pasted complaint the same way as in training, asks the product model for its top 3, collects the driving terms, and if the issue models are saved (`artifacts/issue_models.joblib`) asks the predicted product's issue model for its top 3 issues. The Streamlit page wraps that in a chat layout with `st.chat_input` and `st.chat_message`. If a text is only placeholders (`XXXX XXXX`), it refuses, because there is nothing to classify.
 
 ## What is not built yet
 
-The findings report and any rescaling of the confidences shown in the app. The app still uses only the TF-IDF models. They are listed in order in [ROADMAP.md](ROADMAP.md).
+Any rescaling of the confidences shown in the app. The app still uses only the TF-IDF models. They are listed in order in [ROADMAP.md](ROADMAP.md).

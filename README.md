@@ -31,7 +31,9 @@ Random train/test splits make text models look better than they are, because com
 - **Is the gap real**: `bootstrap.py` runs a paired bootstrap over the test complaints. Each of 10,000 resamples draws 1,190 test rows with replacement and scores both models on the same rows, giving a 95 percent interval for each model's macro F1 and for the difference (results below).
 - **Error analysis**: `errors.py` collects every test window error of both saved models and tags four candidate causes with simple rules. A random sample of 100 TF-IDF errors was read in full and hand-labelled into cause groups in [docs/results/error_sample.csv](docs/results/error_sample.csv), and the cause shares are computed from that file (results below).
 
-The findings report is planned next. See [docs/ROADMAP.md](docs/ROADMAP.md).
+- **Report**: `report.py` writes [docs/FINDINGS.md](docs/FINDINGS.md) from the results files and the hand-labelled sample: per-class tables for both models, confusion matrices, calibration, the bootstrap interval, cost, the split gap, the redaction ablation and one quoted complaint per error cause. It is generated, not hand-edited, and CI fails if it is stale.
+
+What comes next is in [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Architecture
 
@@ -72,7 +74,7 @@ flowchart LR
     B --> ER[errors.py<br/>rule tags, hand-labelled sample]
     T --> ER
     ER --> R
-    R -. planned .-> RP[report.py]
+    R --> RP[report.py<br/>docs/FINDINGS.md]
 ```
 
 Each module in `src/complaint_sorter/` does one job. `run.py` chains them into one end-to-end run.
@@ -93,7 +95,10 @@ python -m complaint_sorter.errors
 python -m complaint_sorter.ablation
 python -m complaint_sorter.splitgap
 python -m complaint_sorter.issues --raw-dir data/raw
+python -m complaint_sorter.report
 ```
+
+The same results in one report, with full confusion matrices, the calibration bins and quoted complaints: [docs/FINDINGS.md](docs/FINDINGS.md).
 
 ### Tuning on the validation window
 
@@ -443,6 +448,7 @@ python -m complaint_sorter.errors        # rule tags on the test errors of both 
 python -m complaint_sorter.ablation      # keep vs mask vs drop on the same rows, about 1 minute here
 python -m complaint_sorter.splitgap      # time split vs 5 random splits of the same sizes, about 1.5 minutes here
 python -m complaint_sorter.issues        # issue table coverage and issue name drift on the extract
+python -m complaint_sorter.report        # write docs/FINDINGS.md from docs/results, about 1 s, --check only compares
 streamlit run app/streamlit_app.py       # chat page at http://localhost:8501
 ```
 
