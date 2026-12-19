@@ -1,0 +1,22 @@
+{
+  "model": "tfidf_logreg",
+  "data": "data/extract/complaints_sample.csv.gz",
+  "test_rows": 1190,
+  "test_macro_f1": 0.745346759468478,
+  "test_accuracy": 0.7411764705882353,
+  "test_top3_accuracy": 0.9226890756302522,
+  "train_seconds": 21.493922666995786,
+  "single_latency": {
+    "p50_ms": 0.9625624516047537,
+    "p95_ms": 2.3066351132001746,
+    "mean_ms": 1.1060705323082705,
+    "n": 300
+  },
+  "batch_per_second": 1655.5871020484706,
+  "machine": {
+    "python": "3.12.14",
+    "system": "Darwin",
+    "arch": "arm64",
+    "cpus": 28
+  }
+}
