@@ -157,13 +157,17 @@ def test_committed_hand_labels():
 
 def test_summarise_labels_cross_table():
     lab = pd.DataFrame({"complaint_id": [1, 2, 3], "true_class": ["a", "a", "b"], "predicted": ["b", "b", "a"],
+                        "confidence": [0.3, 0.8, 0.6],
                         "cause": ["vague", "both_products", "both_products"],
                         "taxonomy_drift": [True, False, True], "heavy_redaction": [False, False, False],
                         "multi_product": [False, True, True], "near_duplicate_issue": [False, False, False]})
     s = summarise_labels(lab)
     assert s["cause_vs_tags"]["both_products"] == {"rows": 2, "taxonomy_drift": 1, "heavy_redaction": 0,
                                                    "multi_product": 2, "near_duplicate_issue": 0}
-    assert s["top_swaps"][0] == {"true": "a", "predicted": "b", "count": 2}
+    assert s["top_swaps"][0] == {"true": "a", "predicted": "b", "count": 2, "causes": {"vague": 1, "both_products": 1}}
+    assert s["causes"]["both_products"]["median_confidence"] == pytest.approx(0.7)  # median of 0.8 and 0.6
+    assert s["causes"]["vague"]["median_confidence"] == 0.3
+    assert s["causes"]["model_miss"]["median_confidence"] is None  # no rows
 
 
 def test_main_on_the_extract_with_a_tiny_model(tmp_path):

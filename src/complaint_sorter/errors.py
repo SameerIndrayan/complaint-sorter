@@ -199,9 +199,16 @@ def summarise_labels(labelled: pd.DataFrame) -> dict:
     for c, s in shares.items():
         lo, hi = wilson_interval(s["count"], n)
         s["ci95"] = [lo, hi]
+    for c, s in shares.items():
+        conf = labelled.loc[labelled["cause"] == c, "confidence"]
+        s["median_confidence"] = float(conf.median()) if len(conf) else None  # how sure the model was on these errors
     swaps = labelled.groupby(["true_class", "predicted"]).size().sort_values(ascending=False, kind="stable")
-    return {"n": n, "causes": shares, "cause_vs_tags": cause_vs_tags(labelled),
-            "top_swaps": [{"true": t, "predicted": p, "count": int(k)} for (t, p), k in swaps.head(5).items()]}
+    top = []
+    for (t, p), k in swaps.head(5).items():
+        rows = labelled[(labelled["true_class"] == t) & (labelled["predicted"] == p)]
+        top.append({"true": t, "predicted": p, "count": int(k),
+                    "causes": {c: int(v) for c, v in rows["cause"].value_counts().items()}})  # why this swap happens
+    return {"n": n, "causes": shares, "cause_vs_tags": cause_vs_tags(labelled), "top_swaps": top}
 
 
 def predict(model, run: dict, test: pd.DataFrame) -> tuple[list[str], list[float]]:

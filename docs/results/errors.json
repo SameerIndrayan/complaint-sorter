@@ -140,7 +140,8 @@
         "ci95": [
           0.1333659225590988,
           0.28883096192650237
-        ]
+        ],
+        "median_confidence": 0.58565
       },
       "shared_issue": {
         "count": 4,
@@ -148,7 +149,8 @@
         "ci95": [
           0.015663050551848016,
           0.09837217232607373
-        ]
+        ],
+        "median_confidence": 0.8008500000000001
       },
       "filed_elsewhere": {
         "count": 22,
@@ -156,7 +158,8 @@
         "ci95": [
           0.15001174503655804,
           0.3107053471500031
-        ]
+        ],
+        "median_confidence": 0.66015
       },
       "third_product": {
         "count": 7,
@@ -164,7 +167,8 @@
         "ci95": [
           0.034318824364064096,
           0.13749671006529757
-        ]
+        ],
+        "median_confidence": 0.4963
       },
       "redaction": {
         "count": 7,
@@ -172,7 +176,8 @@
         "ci95": [
           0.034318824364064096,
           0.13749671006529757
-        ]
+        ],
+        "median_confidence": 0.4307
       },
       "vague": {
         "count": 21,
@@ -180,7 +185,8 @@
         "ci95": [
           0.14165549531645788,
           0.2998014930196232
-        ]
+        ],
+        "median_confidence": 0.3523
       },
       "model_miss": {
         "count": 19,
@@ -188,7 +194,8 @@
         "ci95": [
           0.1251465399270426,
           0.27779024070807856
-        ]
+        ],
+        "median_confidence": 0.4087
       }
     },
     "cause_vs_tags": {
@@ -246,27 +253,50 @@
       {
         "true": "debt_collection",
         "predicted": "credit_reporting",
-        "count": 11
+        "count": 11,
+        "causes": {
+          "filed_elsewhere": 11
+        }
       },
       {
         "true": "money_transfer",
         "predicted": "checking_savings",
-        "count": 10
+        "count": 10,
+        "causes": {
+          "both_products": 4,
+          "redaction": 2,
+          "vague": 2,
+          "filed_elsewhere": 1,
+          "model_miss": 1
+        }
       },
       {
         "true": "vehicle_loan",
         "predicted": "personal_loan",
-        "count": 5
+        "count": 5,
+        "causes": {
+          "model_miss": 4,
+          "redaction": 1
+        }
       },
       {
         "true": "checking_savings",
         "predicted": "money_transfer",
-        "count": 4
+        "count": 4,
+        "causes": {
+          "both_products": 2,
+          "third_product": 1,
+          "model_miss": 1
+        }
       },
       {
         "true": "mortgage",
         "predicted": "personal_loan",
-        "count": 4
+        "count": 4,
+        "causes": {
+          "vague": 3,
+          "model_miss": 1
+        }
       }
     ],
     "model": "tfidf",
