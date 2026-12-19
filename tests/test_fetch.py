@@ -1,118 +1,102 @@
-import random
+import io
+import zipfile
 
 import pandas as pd
-import pytest
 
 from complaint_sorter import fetch
 
 
-def test_build_where_quotes_product_and_dates():
-    where = fetch.build_where("Debt collection", "2023-01-01", "2023-03-31")
-    assert where == (
-        "\"Product\"='Debt collection' AND \"Date received\">='2023-01-01' "
-        "AND \"Date received\"<='2023-03-31'"
-    )
-
-
-def test_build_where_rejects_quote_in_product():
-    with pytest.raises(ValueError):
-        fetch.build_where("Bob's loans", "2023-01-01", "2023-03-31")
-
-
-def test_quarters_are_clipped_and_cover_window():
-    got = fetch.quarters("2023-11-15", "2024-02-09")
-    assert got == [("2023-11-15", "2023-12-31"), ("2024-01-01", "2024-02-09")]
-
-
-def test_quarters_full_year():
-    got = fetch.quarters("2022-01-01", "2022-12-31")
-    assert [q[0] for q in got] == ["2022-01-01", "2022-04-01", "2022-07-01", "2022-10-01"]
-    assert [q[1] for q in got] == ["2022-03-31", "2022-06-30", "2022-09-30", "2022-12-31"]
-
-
-def test_chunk_offsets_small_group_reads_everything():
-    assert fetch.chunk_offsets(25, 30, 10, random.Random(0)) == [0, 10, 20]
-
-
-def test_chunk_offsets_large_group_is_aligned_and_distinct():
-    offs = fetch.chunk_offsets(1000, 30, 10, random.Random(1))
-    assert len(offs) == 3
-    assert len(set(offs)) == 3
-    assert all(o % 10 == 0 and 0 <= o <= 990 for o in offs)
-
-
-class FakeResp:
-    def __init__(self, status, body):
-        self.status_code = status
-        self._body = body
-
-    def json(self):
-        return self._body
-
-    def raise_for_status(self):
-        if self.status_code >= 400:
-            raise RuntimeError(self.status_code)
-
-
-class FakeSession:
-    """serves a fixed table and records each request"""
-
-    def __init__(self, table, fail_first=0):
-        self.table = table
-        self.headers = {}
-        self.calls = []
-        self.fail_first = fail_first
-
-    def get(self, url, params, timeout):
-        self.calls.append(params)
-        if self.fail_first:
-            self.fail_first -= 1
-            return FakeResp(503, {})
-        off, n = params["offset"], params["length"]
-        rows = [{"row": r} for r in self.table[off:off + n]]
-        return FakeResp(200, {"rows": rows, "num_rows_total": len(self.table)})
-
-
-def make_row(i, text="my card was charged twice"):
+def raw_row(i, date="2023-02-01", product="Credit card", text="my card was charged twice"):
     return {
         "Complaint ID": 1000 + i,
-        "Date received": "2023-02-0%d" % (1 + i % 9),
-        "Product": "Credit card",
+        "Date received": date,
+        "Product": product,
         "Sub-product": "Store credit card",
         "Issue": "Problem with a purchase shown on your statement",
         "Sub-issue": None,
         "Consumer complaint narrative": text,
         "Company": "Bank",
         "State": "CA",
-        "ZIP code": "94110",
+        "ZIP code": "94110",  # extra column that should be dropped
     }
 
 
-def test_sample_group_caps_rows(monkeypatch):
-    monkeypatch.setattr(fetch.time, "sleep", lambda s: None)
-    sess = FakeSession([make_row(i) for i in range(500)])
-    rows = fetch.sample_group(fetch.FilterClient(sess), "Credit card", "2023-01-01", "2023-03-31", 30, random.Random(3))
-    assert len(rows) == 30
-    assert len({r["Complaint ID"] for r in rows}) == 30
-    assert sess.headers["User-Agent"] == fetch.USER_AGENT
-
-
-def test_client_retries_on_503(monkeypatch):
-    monkeypatch.setattr(fetch.time, "sleep", lambda s: None)
-    sess = FakeSession([make_row(0)], fail_first=2)
-    rows, total = fetch.FilterClient(sess).page("x", 0, 10)
-    assert total == 1 and len(rows) == 1
-    assert len(sess.calls) == 3
-
-
-def test_to_frame_renames_cuts_and_dedupes():
+def test_clean_frame_renames_cuts_and_dedupes():
     long_text = "a" * (fetch.MAX_CHARS + 50)
-    rows = [make_row(0, long_text), make_row(0, long_text), make_row(1, "   "), make_row(2, None)]
-    df = fetch.to_frame(rows)
+    raw = pd.DataFrame([raw_row(0, text=long_text), raw_row(0, text=long_text),
+                        raw_row(1, text="   "), raw_row(2, text=None)])
+    df = fetch.clean_frame(raw)
     assert list(df.columns) == list(fetch.COLUMNS.values())
     assert df["complaint_id"].tolist() == [1000]
     assert len(df.loc[0, "narrative"]) == fetch.MAX_CHARS
 
 
-def test_to_frame_empty():
-    assert fetch.to_frame([]).empty
+def test_load_window_keeps_inclusive_dates(tmp_path):
+    raw = pd.DataFrame([raw_row(0, "2022-12-31"), raw_row(1, "2023-01-01"),
+                        raw_row(2, "2023-03-31"), raw_row(3, "2023-04-01")])
+    path = tmp_path / "shard.parquet"
+    raw.to_parquet(path)
+    df = fetch.load_window([path], "2023-01-01", "2023-03-31")
+    assert df["complaint_id"].tolist() == [1001, 1002]
+
+
+def test_stratified_sample_caps_each_product_quarter():
+    rows = [raw_row(i, "2023-01-15") for i in range(10)]  # 10 credit card in q1
+    rows += [raw_row(100 + i, "2023-04-15") for i in range(3)]  # 3 credit card in q2
+    rows += [raw_row(200 + i, "2023-01-20", product="Mortgage") for i in range(7)]  # 7 mortgage in q1
+    df = fetch.clean_frame(pd.DataFrame(rows))
+    out = fetch.stratified_sample(df, cap=4, seed=0)
+    counts = out.groupby(["product", out["date_received"].str[:7]]).size().to_dict()
+    assert counts == {("Credit card", "2023-01"): 4, ("Credit card", "2023-04"): 3, ("Mortgage", "2023-01"): 4}
+
+
+def test_stratified_sample_is_repeatable():
+    df = fetch.clean_frame(pd.DataFrame([raw_row(i, "2023-01-15") for i in range(50)]))
+    a = fetch.stratified_sample(df, cap=5, seed=7)["complaint_id"].tolist()
+    b = fetch.stratified_sample(df, cap=5, seed=7)["complaint_id"].tolist()
+    assert a == b
+
+
+def test_header_from_zip_prefix_reads_quoted_header():
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("complaints.csv", 'Date received,Product,"Timely response?",Complaint ID\n2024-01-01,Mortgage,Yes,1\n')
+    prefix = buf.getvalue()[:200]  # only the start, like a range request
+    assert fetch.header_from_zip_prefix(prefix) == ["Date received", "Product", "Timely response?", "Complaint ID"]
+
+
+class FakeResp:
+    def __init__(self, data):
+        self.data = data
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def raise_for_status(self):
+        pass
+
+    def iter_content(self, n):
+        yield self.data
+
+
+class FakeSession:
+    def __init__(self):
+        self.urls = []
+
+    def get(self, url, **kw):
+        self.urls.append(url)
+        return FakeResp(b"PAR1")
+
+
+def test_download_shards_skips_existing(tmp_path):
+    (tmp_path / "has-text-00001.parquet").write_bytes(b"old")
+    sess = FakeSession()
+    paths = fetch.download_shards(tmp_path, sess)
+    assert [p.name for p in paths] == ["has-text-00000.parquet", "has-text-00001.parquet", "has-text-00002.parquet"]
+    assert len(sess.urls) == 2  # shard 1 was already there
+    assert sess.urls[0].endswith("has-text/train-00000-of-00003.parquet")
+    assert (tmp_path / "has-text-00001.parquet").read_bytes() == b"old"
+    assert not list(tmp_path.glob("*.part"))
