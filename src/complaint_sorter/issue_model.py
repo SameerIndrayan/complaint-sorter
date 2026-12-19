@@ -94,8 +94,9 @@ def issue_scores(router: IssueRouter, texts: Sequence[str], true_products: Seque
     rows = []
     for tp, ti, rp, r in zip(true_products, true_issues, route_products, ranked, strict=True):
         guesses = [i for i, _ in r] if rp == tp else []  # wrong product means the wrong queue whatever the issue
+        common = router.majority(rp, 3) if rp == tp else []  # no text baseline, most common issues of the routed product
         rows.append({"product": tp, "top1": guesses[:1] == [ti], "top3": ti in guesses[:3],
-                     "majority_top1": router.majority(tp, 1) == [ti], "majority_top3": ti in router.majority(tp, 3),
+                     "majority_top1": common[:1] == [ti], "majority_top3": ti in common,
                      "product_right": rp == tp})
     df = pd.DataFrame(rows, columns=["product", "top1", "top3", "majority_top1", "majority_top3", "product_right"])
     n = len(df)
@@ -103,10 +104,11 @@ def issue_scores(router: IssueRouter, texts: Sequence[str], true_products: Seque
     def block(d: pd.DataFrame) -> dict:
         return {"n": int(len(d)), "top1_accuracy": _safe_div(d["top1"].sum(), len(d)),
                 "top3_accuracy": _safe_div(d["top3"].sum(), len(d)),
-                "product_accuracy": _safe_div(d["product_right"].sum(), len(d))}
+                "product_accuracy": _safe_div(d["product_right"].sum(), len(d)),
+                "top1_given_product_right": _safe_div(d["top1"].sum(), d["product_right"].sum())}  # issue step alone on rows the product step got right
 
     out = block(df)
-    out["majority_top1_accuracy"] = _safe_div(df["majority_top1"].sum(), n)  # only meaningful with the true product
+    out["majority_top1_accuracy"] = _safe_div(df["majority_top1"].sum(), n)
     out["majority_top3_accuracy"] = _safe_div(df["majority_top3"].sum(), n)
     out["per_product"] = {p: {**block(g), "majority_top1_accuracy": _safe_div(g["majority_top1"].sum(), len(g))}
                           for p, g in df.groupby("product")}

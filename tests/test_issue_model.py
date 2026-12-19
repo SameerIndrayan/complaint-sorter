@@ -82,6 +82,9 @@ def test_issue_scores_by_hand(router):
     with_pred = issue_scores(router, texts, true_p, true_i, routed)
     assert with_pred["top1_accuracy"] == 0.5 and with_pred["top3_accuracy"] == 0.5
     assert with_pred["product_accuracy"] == 0.5
+    assert with_pred["top1_given_product_right"] == 1.0  # both rows with the right product got the right issue
+    assert with_pred["per_product"]["student_loan"]["majority_top1_accuracy"] == 0.0  # routed to mortgage, so no baseline hit either
+    assert with_true["per_product"]["student_loan"]["majority_top1_accuracy"] == 1.0
     assert with_pred["per_product"]["mortgage"]["top1_accuracy"] == 0.5
     assert with_pred["per_product"]["student_loan"]["top1_accuracy"] == 0.0
 
@@ -121,5 +124,6 @@ def test_small_real_run_shapes_and_bounds(small_issue_run):
         assert p["top1_accuracy"] <= t["top1_accuracy"]  # a predicted product hit is always a true product hit too
         assert p["top3_accuracy"] <= t["top3_accuracy"]
         assert p["top3_accuracy"] <= p["product_accuracy"]  # wrong product caps the routed score
+        assert p["majority_top3_accuracy"] <= t["majority_top3_accuracy"]
         assert t["top1_accuracy"] > 0.3  # issues per product are 4 to 13, so this is well above guessing
     assert "| all |" in format_issue_table(result)
