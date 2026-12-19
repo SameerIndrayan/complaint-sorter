@@ -15,7 +15,7 @@ Change from the first plan (2026-12-19): the live CFPB bulk file and search API 
 Project type: analysis-report
 
 ## Architecture
-ml-model-service; UI: chat; stack: Python 3.11, pandas, scikit-learn (TfidfVectorizer, LogisticRegression, LinearSVC, probability calibration), Hugging Face transformers and datasets with PyTorch on CPU (small BERT, 4 layers, 256 hidden), Streamlit chat elements (st.chat_input, st.chat_message), matplotlib, pytest, joblib
+ml-model-service; UI: chat; stack: Python 3.12 (scikit-learn 1.10 needs 3.12 or newer), pandas, scikit-learn (TfidfVectorizer, LogisticRegression, LinearSVC, probability calibration), Hugging Face transformers and datasets with PyTorch on CPU (small BERT, 4 layers, 256 hidden), Streamlit chat elements (st.chat_input, st.chat_message), matplotlib, pytest, joblib
 
 ## Modules
 - fetch: downloads the parquet shards of the narrative export, caches them on disk, cuts a stratified extract per class and quarter, and can check the live CFPB header

@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "route cfpb consumer complaints to product and issue with tf-idf and a small bert, tested forward in time"
 readme = "README.md"
 license = "MIT"
-requires-python = ">=3.11"
+requires-python = ">=3.12"
 dependencies = [
   "pandas>=2.2",
   "numpy>=1.26",
