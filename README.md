@@ -29,8 +29,9 @@ Random train/test splits make text models look better than they are, because com
 - **Cost**: `bench.py` times both saved models with the same code: latency for one complaint at a time (p50 and p95), batch throughput on the whole test window, and the training time each run recorded (results below).
 - **Metrics**: per-class precision, recall and F1, macro and weighted F1, top-3 accuracy and the confusion matrix. They are computed from the confusion matrix in `evaluate.py` and checked against a matrix worked out by hand.
 - **Is the gap real**: `bootstrap.py` runs a paired bootstrap over the test complaints. Each of 10,000 resamples draws 1,190 test rows with replacement and scores both models on the same rows, giving a 95 percent interval for each model's macro F1 and for the difference (results below).
+- **Error analysis**: `errors.py` collects every test window error of both saved models and tags four candidate causes with simple rules. A random sample of 100 TF-IDF errors was read in full and hand-labelled into cause groups in [docs/results/error_sample.csv](docs/results/error_sample.csv), and the cause shares are computed from that file (results below).
 
-The error analysis and the findings report are planned next. See [docs/ROADMAP.md](docs/ROADMAP.md).
+The findings report is planned next. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Architecture
 
@@ -68,7 +69,10 @@ flowchart LR
     CA --> FG[(docs/figures)]
     R --> CF[confusion_figure.py<br/>row-normalised matrix per model]
     CF --> FG
-    E -. planned .-> ER[errors.py and report.py]
+    B --> ER[errors.py<br/>rule tags, hand-labelled sample]
+    T --> ER
+    ER --> R
+    R -. planned .-> RP[report.py]
 ```
 
 Each module in `src/complaint_sorter/` does one job. `run.py` chains them into one end-to-end run.
@@ -85,6 +89,7 @@ python -m complaint_sorter.bench
 python -m complaint_sorter.bootstrap
 python -m complaint_sorter.calibration
 python -m complaint_sorter.confusion_figure
+python -m complaint_sorter.errors
 python -m complaint_sorter.ablation
 python -m complaint_sorter.splitgap
 python -m complaint_sorter.issues --raw-dir data/raw
@@ -134,7 +139,7 @@ Per class on the test window, tuned model:
 | personal_loan | 0.704 | 0.675 | 0.689 | 120 |
 | money_transfer | 0.794 | 0.642 | 0.710 | 120 |
 
-The two largest confusions in the test window are debt collection complaints predicted as credit reporting (35 of 120) and money transfer complaints predicted as checking or savings (29 of 120). Both make sense: many debt collection complaints are really about a collection showing on a credit report, and many payment app complaints are about money leaving a bank account. A written error analysis on real examples is the next step.
+The two largest confusions in the test window are debt collection complaints predicted as credit reporting (35 of 120) and money transfer complaints predicted as checking or savings (29 of 120). The error analysis below reads real examples of both.
 
 The row-normalised confusion matrix of the tuned model on the test window. Each row is one true class and sums to 100, so the diagonal is the recall of the class and every other cell is the percent of that class sent to the wrong queue. Empty cells had no complaints.
 
@@ -153,6 +158,51 @@ The row-normalised confusion matrix of the tuned model on the test window. Each 
 | personal loan called vehicle loan | 8 of 120 (6.7%) | 12 of 120 (10.0%) |
 
 The swaps are not symmetric. For the tuned model, 29 percent of debt collection goes to credit reporting but only 8 percent of credit reporting (10 of 120) goes the other way, and 24 percent of money transfer goes to checking or savings against 5 percent (6 of 120) back. So the model is not confusing two look-alike classes at random. It pulls complaints toward the class whose words they share: a collection on a credit report reads like a credit reporting complaint, and a payment app transfer that left a bank account reads like a checking complaint.
+
+### Where and why it goes wrong: error analysis
+
+`python -m complaint_sorter.errors` scores both saved models on the 1,190 test complaints. TF-IDF gets 299 wrong and BERT 309. 225 complaints are wrong for both, and on 179 of those both pick the same wrong class, so most errors are in the complaints, not in one model.
+
+**Rule tags.** Four simple rules tag each error with a candidate cause:
+
+- **taxonomy drift**: the raw CFPB product name never appears in the train window (for example "Credit card" after the 2022 split of "Credit card or prepaid card"), so only the label map connects it to its class.
+- **heavy redaction**: at least 1 whitespace token in 10 is an `XX` placeholder. 0.10 is about the 90th percentile of train narratives (0.104).
+- **multi product**: the narrative has a hand-picked strong term from both the true and the predicted class, for example "collection agency" and "TransUnion". The term list is in `errors.py`, matched as whole words.
+- **near duplicate issue**: the issue name the consumer picked also exists under the predicted product. The CFPB form offers the seven credit report issues under every lender product, so "Incorrect information on your report" filed under a credit card is a credit report complaint in all but name.
+
+A tag only points at a cause if tagged complaints go wrong more often than untagged ones. The last two rules need the prediction, so they can only fire on errors. For the base rate the script uses the same ideas without the prediction (strong terms from any two classes, an issue name that exists under any other product):
+
+| rule, TF-IDF, test window | errors tagged (of 299) | error rate with the tag | error rate without |
+|---|---|---|---|
+| taxonomy drift (480 complaints) | 118 | 24.6% | 25.5% |
+| heavy redaction (147) | 54 | 36.7% | 23.5% |
+| multi product / strong terms from two classes (137) | 21 | 28.5% | 24.7% |
+| near duplicate issue / issue name under another product (652) | 52 | 24.1% | 26.4% |
+
+Taxonomy drift does not raise the error rate: the label map carries the renamed products. Heavy redaction does, by 13 points for TF-IDF and 6 for BERT (31.3% vs 25.2%). Strong terms from two classes raise it a little. The issue rule has no base rate effect, because the shared credit report issues are filed under almost every product, but it tags 52 errors. 126 TF-IDF errors carry no tag at all.
+
+**Hand labels.** 100 of the 299 TF-IDF errors were drawn at random (seed 0) and each was read in full and put into one cause group, with a short note per complaint, in [docs/results/error_sample.csv](docs/results/error_sample.csv). The script computes the shares from that file. Intervals are Wilson 95 percent intervals for a share of 100.
+
+| cause (hand label) | errors | 95% interval | median TF-IDF confidence | BERT right on these |
+|---|---|---|---|---|
+| filed elsewhere: the text is about the predicted product, the consumer picked another one | 22 | 15% to 31% | 0.66 | 2 |
+| vague: too short, too general, or a legal template with no product in it | 21 | 14% to 30% | 0.35 | 3 |
+| both products: the text is about the true and the predicted product, either queue fits | 20 | 13% to 29% | 0.59 | 6 |
+| model miss: the product is clear from the text | 19 | 13% to 28% | 0.41 | 11 |
+| redaction: the word that names the product, app or card is `XXXX` | 7 | 3% to 14% | 0.43 | 1 |
+| third product: the text is about a product that is neither the true nor the predicted one | 7 | 3% to 14% | 0.50 | 0 |
+| shared issue: a credit report issue filed under a lender product | 4 | 2% to 10% | 0.80 | 0 |
+
+What this says:
+
+- **About half the errors are label problems, not model problems.** Filed elsewhere, both products, third product and shared issue add up to 53 of 100. A router cannot be right on these by reading the text, and a person reading them would often pick the same queue as the model. These errors also come with higher confidence (median 0.59 to 0.80) than the real misses (0.41) and the vague ones (0.35), so a confident error is more likely a labelling question than a model mistake.
+- **The biggest confusion is credit report dispute letters.** All 11 sampled debt collection complaints predicted as credit reporting are filed elsewhere: dispute letters to a credit bureau ("your bureau", FCRA, remove these accounts), filed as debt collection, 7 of them with the issue "Written notification about debt" and 4 with the sub-product "I do not know". The confusion matrix section guessed these were collections showing on a credit report; reading them shows most are plain credit report disputes.
+- **Money transfer vs checking is a real overlap.** Of the 10 sampled money transfer complaints called checking, 4 are about both (Zelle or ACH fraud inside a bank account), 2 have the payment app name redacted ("send money through XXXX") and 2 are vague.
+- **BERT fixes the clear misses, not the rest.** BERT gets 11 of the 19 clear misses right (for example "never get the car paid off", an RV loan, a CD at a credit union) but only 12 of the other 81.
+- **Heavy redaction is the wrong measure of redaction.** Only 1 of the 7 errors where the key word is redacted crosses the 1-in-10 threshold. What matters is which word is hidden (the payment app, the car, the benefit program), not how many.
+- **Vague is short text and legal templates.** Of the 21 vague ones, 4 are 26 words or fewer and 4 are legal template letters (three sovereign citizen style, one demanding proof of a debt "under the doctrine of estoppel") with no product in them. The rest never name the product, for example a home equity loan described only as "the bill".
+
+One person labelled the sample, once, with no second labeller, so the groups carry judgement: "both products" and "filed elsewhere" in particular blur into each other. The note column gives the reason for each label so it can be checked.
 
 ### Small BERT vs TF-IDF
 
@@ -369,7 +419,7 @@ Per-class F1 on the test window:
 
 The three modes are within 0.0014 test macro F1 of each other, so on this extract the redaction mode makes no real difference. A paired count on the 1,190 test complaints says the same: against mask, keep changes 24 predictions, gets 8 right that mask got wrong and 7 wrong that mask got right; drop changes 14 predictions, 6 each way. A likely reason: placeholders are in 76 to 90 percent of the complaints of every class in the extract, so a placeholder token gets a low IDF weight and says little about the class, whatever it is called. Mask stays the default. The tuned setting was picked with mask, which if anything favours mask, and it still did not come out ahead. One training narrative is empty after drop because it was only placeholders. All numbers are in [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json).
 
-Raw numbers: [docs/results/tuning.json](docs/results/tuning.json), [docs/results/baseline_product.json](docs/results/baseline_product.json), [docs/results/bert_product.json](docs/results/bert_product.json), [docs/results/bench.json](docs/results/bench.json), [docs/results/bench_1_thread.json](docs/results/bench_1_thread.json), [docs/results/bootstrap.json](docs/results/bootstrap.json), [docs/results/calibration.json](docs/results/calibration.json), [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json), [docs/results/split_gap.json](docs/results/split_gap.json), [docs/results/issue_labels.json](docs/results/issue_labels.json) and [docs/results/issue_model.json](docs/results/issue_model.json).
+Raw numbers: [docs/results/tuning.json](docs/results/tuning.json), [docs/results/baseline_product.json](docs/results/baseline_product.json), [docs/results/bert_product.json](docs/results/bert_product.json), [docs/results/bench.json](docs/results/bench.json), [docs/results/bench_1_thread.json](docs/results/bench_1_thread.json), [docs/results/bootstrap.json](docs/results/bootstrap.json), [docs/results/calibration.json](docs/results/calibration.json), [docs/results/errors.json](docs/results/errors.json), [docs/results/error_sample.csv](docs/results/error_sample.csv), [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json), [docs/results/split_gap.json](docs/results/split_gap.json), [docs/results/issue_labels.json](docs/results/issue_labels.json) and [docs/results/issue_model.json](docs/results/issue_model.json).
 
 ## How to run
 
@@ -389,6 +439,7 @@ python -m complaint_sorter.bench         # latency, throughput and train time of
 python -m complaint_sorter.bootstrap     # paired bootstrap interval on the macro F1 gap of both saved models, about 7 s here
 python -m complaint_sorter.calibration   # ece and reliability figures of both saved models, about 12 s here
 python -m complaint_sorter.confusion_figure  # confusion matrix figures from the saved results json, under 1 s
+python -m complaint_sorter.errors        # rule tags on the test errors of both saved models and the hand label shares, about 8 s here
 python -m complaint_sorter.ablation      # keep vs mask vs drop on the same rows, about 1 minute here
 python -m complaint_sorter.splitgap      # time split vs 5 random splits of the same sizes, about 1.5 minutes here
 python -m complaint_sorter.issues        # issue table coverage and issue name drift on the extract
@@ -411,6 +462,7 @@ How the pieces work, in plain terms: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md
 - The extract is capped per class and quarter, so it is close to balanced. On the real stream credit reporting is most complaints, and accuracy there would be different. A full-data run is on the roadmap.
 - Labels are what consumers picked on the CFPB form, not checked routing decisions. Some are wrong, which puts a ceiling on any score.
 - Narratives are cut to the first 4,000 characters.
+- The error causes come from one labeller on 100 TF-IDF errors. The shares have intervals about 15 points wide, and the strong term list for the multi product rule is hand-picked and misses plurals and spellings not on it.
 - The small BERT only reads the first 256 tokens of a complaint, and its settings (learning rate, epochs, batch size) were not tuned beyond the 4 vs 8 epoch check. The app and the issue models still use TF-IDF only.
 - The confidences on the chat page are the raw model probabilities. The TF-IDF ones run about 0.08 low on average (calibration section above) and are not rescaled yet.
 - The issue model trusts the product model: a wrong product always gives a wrong issue. A joint model that ranks (product, issue) pairs could recover some of those, and is not tried here.
