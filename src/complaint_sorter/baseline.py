@@ -28,19 +28,22 @@ def build_features(features: str = "word+char", max_features: int = 100_000) -> 
     return FeatureUnion(blocks)  # word block always first so top_terms can slice it off
 
 
-def build_classifier(classifier: str = "logreg", alpha: float = 0.25):
+def build_classifier(classifier: str = "logreg", alpha: float = 0.25, class_weight: str | None = "balanced"):
     """alpha is the regularisation strength for both, bigger means simpler"""
+    if class_weight not in ("balanced", None):
+        raise ValueError(f"class_weight must be 'balanced' or None, got {class_weight!r}")
     if classifier == "logreg":
-        return LogisticRegression(alpha=alpha, class_weight="balanced", max_iter=2000)  # alpha is 1/C, balanced so small classes still count
+        return LogisticRegression(alpha=alpha, class_weight=class_weight, max_iter=2000)  # alpha is 1/C, balanced so small classes still count
     if classifier == "svm_calibrated":
-        svm = LinearSVC(C=1.0 / alpha, class_weight="balanced", max_iter=5000, random_state=0)  # same alpha scale as logreg
+        svm = LinearSVC(C=1.0 / alpha, class_weight=class_weight, max_iter=5000, random_state=0)  # same alpha scale as logreg
         return CalibratedClassifierCV(svm, method="sigmoid", cv=3)  # svm has no probabilities, 3 folds inside train fit a sigmoid per class
     raise ValueError(f"classifier must be one of {CLASSIFIERS}, got {classifier!r}")
 
 
 def build_pipeline(alpha: float = 0.25, max_features: int = 100_000, features: str = "word+char",
-                   classifier: str = "logreg") -> Pipeline:
-    return Pipeline([("tfidf", build_features(features, max_features)), ("clf", build_classifier(classifier, alpha))])
+                   classifier: str = "logreg", class_weight: str | None = "balanced") -> Pipeline:
+    return Pipeline([("tfidf", build_features(features, max_features)),
+                     ("clf", build_classifier(classifier, alpha, class_weight))])
 
 
 def class_weights(clf) -> np.ndarray:
@@ -54,9 +57,11 @@ class TfidfBaseline:
     """thin wrapper so the app and the report do not touch sklearn internals"""
 
     def __init__(self, alpha: float = 0.25, max_features: int = 100_000, features: str = "word+char",
-                 classifier: str = "logreg"):
+                 classifier: str = "logreg", class_weight: str | None = "balanced"):
         self.settings = {"classifier": classifier, "features": features, "alpha": alpha, "max_features": max_features}
-        self.pipe = build_pipeline(alpha, max_features, features, classifier)
+        if class_weight != "balanced":
+            self.settings["class_weight"] = class_weight  # only shown when it is not the product model default
+        self.pipe = build_pipeline(alpha, max_features, features, classifier, class_weight)
 
     def fit(self, texts: list[str], labels: list[str]) -> "TfidfBaseline":
         self.pipe.fit(texts, labels)
