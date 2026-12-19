@@ -181,7 +181,36 @@ The second number can never beat the first, and can never beat the product accur
 
 The issue name shown is the raw CFPB name used most often for that issue in the training window, which is the current form's wording, for example "Attempts to collect debt not owed" rather than the 2017 "Cont'd attempts collect debt not owed".
 
-## 10. Benchmark (`bench.py`)
+## 10. A small fine-tuned BERT (`transformer.py`)
+
+TF-IDF sees a complaint as a bag of words and short phrases. It does not know that "repo man took my truck" and "vehicle was repossessed" mean the same thing unless both phrasings were in the training data. A transformer reads the words in order and has already learned a lot about English from pretraining on books and Wikipedia, so in principle it can do better with less data. The question is whether it does, and whether that is worth the cost.
+
+**The model.** `google/bert_uncased_L-4_H-256_A-4` is one of the small BERTs Google released. It has 4 layers, a hidden size of 256 and 4 attention heads, about 11 million parameters in total. BERT-base has 110 million. It is small enough to fine-tune on a laptop CPU.
+
+**Tokens.** BERT does not use whole words. Its tokenizer splits text into pieces from a fixed list of 30,522 entries: common words stay whole and rare words are cut into pieces, so "refinance" becomes `ref`, `##ina`, `##nce`. The masked placeholders from `clean.py` turn into three pieces each, for example `_`, `date`, `_`. A `[CLS]` token is added at the start and `[SEP]` at the end.
+
+**Max length 256.** Attention cost grows with the square of the length, so we cut every complaint to its first 256 tokens. On the extract the median complaint is 189 tokens (train) and 183 (test). 36.5 percent of training complaints and 34.9 percent of test complaints are longer and lose their end. TF-IDF reads the whole narrative, so this is a real handicap for BERT.
+
+**Fine-tuning.** We put a fresh layer on top that maps the 256 numbers of the `[CLS]` token to 10 class scores. Then we train the whole network, the pretrained layers included, on our complaints:
+
+1. Shuffle the training complaints (the shuffle uses its own seeded generator, so the order is the same on every run).
+2. Take a batch of 32, run it through the model, compare the 10 scores with the true class using cross-entropy loss.
+3. Backpropagate and take one AdamW step. The learning rate is `1e-4`. It rises from 0 over the first 10 percent of steps (warmup), then falls in a straight line to 0 at the end. Gradients are clipped to norm 1 so one odd batch cannot throw the weights off.
+4. After each pass over the data (an epoch), score the validation window. Keep a copy of the weights with the best validation macro F1.
+
+After 4 epochs the best copy is loaded back, and only then is the test window scored. The seed is fixed (`--seed 0`) for Python, NumPy and PyTorch.
+
+**A cap on the training rows.** `--cap` sets the most training complaints per class (default 1000). The extract only has 840 per class in the train window, so here BERT sees the same 8,400 complaints as TF-IDF. The cap matters on the full data, where credit reporting has hundreds of thousands of complaints.
+
+**Where the weights come from.** The main branch of the Hugging Face repo only has the weights in the old PyTorch pickle format, which current PyTorch refuses to load safely. The repo has an open pull request from the Hugging Face conversion bot that adds the same weights as `model.safetensors`, a format that cannot run code. We pin that commit (`43ca9bb...`). Downloads go to `artifacts/hf_cache/`.
+
+**Tests without a download.** The unit tests build a tiny BERT with random weights (2 layers, hidden size 32) and a hand-written vocabulary of about 70 words. It learns the 9 hand-written complaints from the baseline tests, and the tests check probabilities, top-3 order, that a long text is cut to the max length, that the same seed gives the same weights, and that saving and loading gives the same answers.
+
+**What it scored.** On the test window BERT gets 0.743 macro F1 against 0.751 for the tuned TF-IDF SVM, with 0.740 accuracy and 0.921 top-3 accuracy. Training took 378 seconds on 20 CPU threads, about 30 times the 12.6 seconds of the SVM. It wins on vehicle loans (+0.059 F1), credit reporting (+0.031) and debt collection (+0.020), and loses on prepaid cards (-0.075) and checking and savings (-0.064). Both models make the same two biggest mistakes: 35 debt collection complaints called credit reporting, and 29 (TF-IDF) or 30 (BERT) money transfer complaints called checking or savings. Whether the 0.008 gap is more than noise is checked later with a bootstrap.
+
+**Why not train longer?** Validation macro F1 was still going up at epoch 4 (0.703, 0.731, 0.762, 0.766), so we also ran 8 epochs. The best validation score was 0.767 at epoch 6, only 0.0016 higher, for twice the training time. That is too small a difference on 600 complaints to choose on, so 4 epochs stays the default. The 8 epoch run is kept in `docs/results/bert_product_8_epochs.json`. It scored 0.728 on test, which we only looked at after deciding.
+
+## 11. Benchmark (`bench.py`)
 
 `bench.py` loads the saved model and the test window and measures:
 
@@ -190,10 +219,10 @@ The issue name shown is the raw CFPB name used most often for that issue in the 
 
 It writes `docs/results/bench.json`, and the README table is copied from that file.
 
-## 11. The app (`predict.py`, `app/streamlit_app.py`)
+## 12. The app (`predict.py`, `app/streamlit_app.py`)
 
 `predict.route` cleans one pasted complaint the same way as in training, asks the product model for its top 3, collects the driving terms, and if the issue models are saved (`artifacts/issue_models.joblib`) asks the predicted product's issue model for its top 3 issues. The Streamlit page wraps that in a chat layout with `st.chat_input` and `st.chat_message`. If a text is only placeholders (`XXXX XXXX`), it refuses, because there is nothing to classify.
 
 ## What is not built yet
 
-The small BERT model, the calibration curve, bootstrap confidence intervals and the written error analysis. They are listed in order in [ROADMAP.md](ROADMAP.md).
+Timing the BERT model in `bench.py`, the calibration curve, bootstrap confidence intervals and the written error analysis. The app still uses only the TF-IDF models. They are listed in order in [ROADMAP.md](ROADMAP.md).

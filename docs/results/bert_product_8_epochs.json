@@ -1,0 +1,520 @@
+{
+  "model": "bert_small",
+  "target": "product_class",
+  "redaction_mode": "mask",
+  "max_length": 256,
+  "cap_per_class": 1000,
+  "train_rows_used": 8400,
+  "epochs": 8,
+  "best_epoch": 6,
+  "batch_size": 32,
+  "lr": 0.0001,
+  "seed": 0,
+  "split": {
+    "train": {
+      "rows": 8400,
+      "first": "2020-01-01",
+      "last": "2023-06-30"
+    },
+    "val": {
+      "rows": 600,
+      "first": "2023-07-01",
+      "last": "2023-09-30"
+    },
+    "test": {
+      "rows": 1190,
+      "first": "2023-10-01",
+      "last": "2024-02-07"
+    }
+  },
+  "train_seconds": 760.7046484580496,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 1.8630013831456502,
+      "seconds": 94.38026616699062,
+      "val_macro_f1": 0.6562981760005687
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.0176723170280457,
+      "seconds": 189.3096078330418,
+      "val_macro_f1": 0.7229125008800776
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.772813203448341,
+      "seconds": 283.8847856250359,
+      "val_macro_f1": 0.7468747387449297
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.6190472782225835,
+      "seconds": 378.2396228329744,
+      "val_macro_f1": 0.7406173273178609
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.5006538161209652,
+      "seconds": 472.8111775830621,
+      "val_macro_f1": 0.7636619095427294
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.40620937208334607,
+      "seconds": 568.238565125037,
+      "val_macro_f1": 0.7670948908505821
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.35202340886706396,
+      "seconds": 664.4324150830507,
+      "val_macro_f1": 0.7545439863437053
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.3044699403785524,
+      "seconds": 760.1852604580345,
+      "val_macro_f1": 0.7559560261853835
+    }
+  ],
+  "val": {
+    "n": 600,
+    "accuracy": 0.7666666666666667,
+    "macro_f1": 0.7670948908505821,
+    "weighted_f1": 0.767094890850582,
+    "per_class": [
+      {
+        "class": "credit_reporting",
+        "precision": 0.7313432835820896,
+        "recall": 0.8166666666666667,
+        "f1": 0.7716535433070867,
+        "support": 60
+      },
+      {
+        "class": "debt_collection",
+        "precision": 0.8979591836734694,
+        "recall": 0.7333333333333333,
+        "f1": 0.8073394495412844,
+        "support": 60
+      },
+      {
+        "class": "credit_card",
+        "precision": 0.7450980392156863,
+        "recall": 0.6333333333333333,
+        "f1": 0.6846846846846847,
+        "support": 60
+      },
+      {
+        "class": "prepaid_card",
+        "precision": 0.8181818181818182,
+        "recall": 0.75,
+        "f1": 0.7826086956521738,
+        "support": 60
+      },
+      {
+        "class": "checking_savings",
+        "precision": 0.5764705882352941,
+        "recall": 0.8166666666666667,
+        "f1": 0.6758620689655171,
+        "support": 60
+      },
+      {
+        "class": "mortgage",
+        "precision": 0.8793103448275862,
+        "recall": 0.85,
+        "f1": 0.864406779661017,
+        "support": 60
+      },
+      {
+        "class": "student_loan",
+        "precision": 0.8870967741935484,
+        "recall": 0.9166666666666666,
+        "f1": 0.9016393442622951,
+        "support": 60
+      },
+      {
+        "class": "vehicle_loan",
+        "precision": 0.7692307692307693,
+        "recall": 0.8333333333333334,
+        "f1": 0.8,
+        "support": 60
+      },
+      {
+        "class": "personal_loan",
+        "precision": 0.6875,
+        "recall": 0.7333333333333333,
+        "f1": 0.7096774193548386,
+        "support": 60
+      },
+      {
+        "class": "money_transfer",
+        "precision": 0.7954545454545454,
+        "recall": 0.5833333333333334,
+        "f1": 0.673076923076923,
+        "support": 60
+      }
+    ],
+    "labels": [
+      "credit_reporting",
+      "debt_collection",
+      "credit_card",
+      "prepaid_card",
+      "checking_savings",
+      "mortgage",
+      "student_loan",
+      "vehicle_loan",
+      "personal_loan",
+      "money_transfer"
+    ],
+    "confusion": [
+      [
+        49,
+        1,
+        1,
+        0,
+        0,
+        2,
+        2,
+        4,
+        1,
+        0
+      ],
+      [
+        2,
+        44,
+        2,
+        0,
+        2,
+        2,
+        1,
+        2,
+        5,
+        0
+      ],
+      [
+        7,
+        1,
+        38,
+        4,
+        3,
+        0,
+        2,
+        2,
+        2,
+        1
+      ],
+      [
+        0,
+        0,
+        4,
+        45,
+        6,
+        0,
+        0,
+        0,
+        2,
+        3
+      ],
+      [
+        0,
+        0,
+        2,
+        5,
+        49,
+        0,
+        0,
+        1,
+        0,
+        3
+      ],
+      [
+        1,
+        0,
+        1,
+        0,
+        1,
+        51,
+        0,
+        1,
+        4,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        55,
+        1,
+        3,
+        1
+      ],
+      [
+        5,
+        1,
+        0,
+        0,
+        0,
+        0,
+        1,
+        50,
+        3,
+        0
+      ],
+      [
+        2,
+        2,
+        2,
+        0,
+        4,
+        1,
+        1,
+        4,
+        44,
+        0
+      ],
+      [
+        1,
+        0,
+        1,
+        1,
+        20,
+        2,
+        0,
+        0,
+        0,
+        35
+      ]
+    ],
+    "top3_accuracy": 0.9216666666666666,
+    "predict_seconds": 0.5795331250410527
+  },
+  "test": {
+    "n": 1190,
+    "accuracy": 0.7243697478991596,
+    "macro_f1": 0.7276929032590702,
+    "weighted_f1": 0.7261403865107148,
+    "per_class": [
+      {
+        "class": "credit_reporting",
+        "precision": 0.6013513513513513,
+        "recall": 0.7416666666666667,
+        "f1": 0.664179104477612,
+        "support": 120
+      },
+      {
+        "class": "debt_collection",
+        "precision": 0.6730769230769231,
+        "recall": 0.5833333333333334,
+        "f1": 0.6250000000000001,
+        "support": 120
+      },
+      {
+        "class": "credit_card",
+        "precision": 0.6785714285714286,
+        "recall": 0.6333333333333333,
+        "f1": 0.6551724137931035,
+        "support": 120
+      },
+      {
+        "class": "prepaid_card",
+        "precision": 0.8103448275862069,
+        "recall": 0.7833333333333333,
+        "f1": 0.7966101694915254,
+        "support": 120
+      },
+      {
+        "class": "checking_savings",
+        "precision": 0.5193370165745856,
+        "recall": 0.7833333333333333,
+        "f1": 0.6245847176079734,
+        "support": 120
+      },
+      {
+        "class": "mortgage",
+        "precision": 0.9122807017543859,
+        "recall": 0.8666666666666667,
+        "f1": 0.8888888888888888,
+        "support": 120
+      },
+      {
+        "class": "student_loan",
+        "precision": 0.9252336448598131,
+        "recall": 0.9,
+        "f1": 0.9124423963133641,
+        "support": 110
+      },
+      {
+        "class": "vehicle_loan",
+        "precision": 0.8532110091743119,
+        "recall": 0.775,
+        "f1": 0.812227074235808,
+        "support": 120
+      },
+      {
+        "class": "personal_loan",
+        "precision": 0.680672268907563,
+        "recall": 0.675,
+        "f1": 0.6778242677824268,
+        "support": 120
+      },
+      {
+        "class": "money_transfer",
+        "precision": 0.775,
+        "recall": 0.5166666666666667,
+        "f1": 0.62,
+        "support": 120
+      }
+    ],
+    "labels": [
+      "credit_reporting",
+      "debt_collection",
+      "credit_card",
+      "prepaid_card",
+      "checking_savings",
+      "mortgage",
+      "student_loan",
+      "vehicle_loan",
+      "personal_loan",
+      "money_transfer"
+    ],
+    "confusion": [
+      [
+        89,
+        11,
+        10,
+        1,
+        1,
+        1,
+        1,
+        5,
+        1,
+        0
+      ],
+      [
+        32,
+        70,
+        5,
+        0,
+        2,
+        0,
+        1,
+        2,
+        8,
+        0
+      ],
+      [
+        8,
+        4,
+        76,
+        6,
+        13,
+        0,
+        1,
+        0,
+        11,
+        1
+      ],
+      [
+        0,
+        1,
+        5,
+        94,
+        13,
+        0,
+        0,
+        0,
+        1,
+        6
+      ],
+      [
+        1,
+        0,
+        6,
+        9,
+        94,
+        0,
+        1,
+        1,
+        2,
+        6
+      ],
+      [
+        3,
+        4,
+        2,
+        0,
+        1,
+        104,
+        1,
+        1,
+        3,
+        1
+      ],
+      [
+        2,
+        1,
+        0,
+        0,
+        0,
+        1,
+        99,
+        2,
+        4,
+        1
+      ],
+      [
+        10,
+        6,
+        0,
+        1,
+        2,
+        0,
+        0,
+        93,
+        6,
+        2
+      ],
+      [
+        2,
+        6,
+        6,
+        0,
+        12,
+        5,
+        2,
+        5,
+        81,
+        1
+      ],
+      [
+        1,
+        1,
+        2,
+        5,
+        43,
+        3,
+        1,
+        0,
+        2,
+        62
+      ]
+    ],
+    "top3_accuracy": 0.9109243697478991,
+    "predict_seconds": 1.1353607500204816
+  },
+  "base_model": "google/bert_uncased_L-4_H-256_A-4",
+  "base_revision": "43ca9bbcdffc2f4220d09f6e4fc48c28bfffeede",
+  "data": "data/extract/complaints_sample.csv.gz",
+  "machine": {
+    "python": "3.12.14",
+    "torch": "2.16.0",
+    "system": "Darwin",
+    "arch": "arm64",
+    "cpus": 28,
+    "torch_threads": 20
+  }
+}
