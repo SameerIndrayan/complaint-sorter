@@ -187,15 +187,15 @@ Taxonomy drift does not raise the error rate: the label map carries the renamed 
 |---|---|---|---|---|
 | filed elsewhere: the text is about the predicted product, the consumer picked another one | 22 | 15% to 31% | 0.66 | 2 |
 | vague: too short, too general, or a legal template with no product in it | 21 | 14% to 30% | 0.35 | 3 |
-| both products: the text is about the true and the predicted product, either queue fits | 20 | 13% to 29% | 0.59 | 6 |
+| both products: the text is about the true and the predicted product, either queue fits | 21 | 14% to 30% | 0.58 | 6 |
 | model miss: the product is clear from the text | 19 | 13% to 28% | 0.41 | 11 |
 | redaction: the word that names the product, app or card is `XXXX` | 7 | 3% to 14% | 0.43 | 1 |
-| third product: the text is about a product that is neither the true nor the predicted one | 7 | 3% to 14% | 0.50 | 0 |
+| third product: the text is about a product that is neither the true nor the predicted one | 6 | 3% to 12% | 0.55 | 0 |
 | shared issue: a credit report issue filed under a lender product | 4 | 2% to 10% | 0.80 | 0 |
 
 What this says:
 
-- **About half the errors are label problems, not model problems.** Filed elsewhere, both products, third product and shared issue add up to 53 of 100. A router cannot be right on these by reading the text, and a person reading them would often pick the same queue as the model. These errors also come with higher confidence (median 0.59 to 0.80) than the real misses (0.41) and the vague ones (0.35), so a confident error is more likely a labelling question than a model mistake.
+- **About half the errors are label problems, not model problems.** Filed elsewhere, both products, third product and shared issue add up to 53 of 100. A router cannot be right on these by reading the text, and a person reading them would often pick the same queue as the model. These errors also come with higher confidence (median 0.55 to 0.80) than the real misses (0.41) and the vague ones (0.35), so a confident error is more likely a labelling question than a model mistake.
 - **The biggest confusion is credit report dispute letters.** All 11 sampled debt collection complaints predicted as credit reporting are filed elsewhere: dispute letters to a credit bureau ("your bureau", FCRA, remove these accounts), filed as debt collection, 7 of them with the issue "Written notification about debt" and 4 with the sub-product "I do not know". The confusion matrix section guessed these were collections showing on a credit report; reading them shows most are plain credit report disputes.
 - **Money transfer vs checking is a real overlap.** Of the 10 sampled money transfer complaints called checking, 4 are about both (Zelle or ACH fraud inside a bank account), 2 have the payment app name redacted ("send money through XXXX") and 2 are vague.
 - **BERT fixes the clear misses, not the rest.** BERT gets 11 of the 19 clear misses right (for example "never get the car paid off", an RV loan, a CD at a credit union) but only 12 of the other 81.
