@@ -1,0 +1,231 @@
+{
+  "target": "product_class",
+  "redaction_mode": "mask",
+  "max_features": 100000,
+  "selected_by": "validation macro f1",
+  "windows_used": [
+    "train",
+    "val"
+  ],
+  "split": {
+    "train": {
+      "rows": 8400,
+      "first": "2020-01-01",
+      "last": "2023-06-30"
+    },
+    "val": {
+      "rows": 600,
+      "first": "2023-07-01",
+      "last": "2023-09-30"
+    }
+  },
+  "settings": [
+    {
+      "classifier": "logreg",
+      "features": "word",
+      "alpha": 0.0625,
+      "val_macro_f1": 0.7699572317280928,
+      "val_accuracy": 0.7683333333333333,
+      "val_top3_accuracy": 0.9383333333333334,
+      "fit_seconds": 8.051229457953013,
+      "vectorize_seconds": 2.5690442089689896
+    },
+    {
+      "classifier": "logreg",
+      "features": "word",
+      "alpha": 0.125,
+      "val_macro_f1": 0.7769381704966833,
+      "val_accuracy": 0.775,
+      "val_top3_accuracy": 0.9383333333333334,
+      "fit_seconds": 6.268169375020079,
+      "vectorize_seconds": 2.5690442089689896
+    },
+    {
+      "classifier": "logreg",
+      "features": "word",
+      "alpha": 0.25,
+      "val_macro_f1": 0.7753891757067211,
+      "val_accuracy": 0.7733333333333333,
+      "val_top3_accuracy": 0.9366666666666666,
+      "fit_seconds": 5.493035124964081,
+      "vectorize_seconds": 2.5690442089689896
+    },
+    {
+      "classifier": "logreg",
+      "features": "word",
+      "alpha": 0.5,
+      "val_macro_f1": 0.7666167553774164,
+      "val_accuracy": 0.765,
+      "val_top3_accuracy": 0.9433333333333334,
+      "fit_seconds": 4.62378679192625,
+      "vectorize_seconds": 2.5690442089689896
+    },
+    {
+      "classifier": "logreg",
+      "features": "word",
+      "alpha": 1.0,
+      "val_macro_f1": 0.7628900894532461,
+      "val_accuracy": 0.7616666666666667,
+      "val_top3_accuracy": 0.9433333333333334,
+      "fit_seconds": 3.707847374957055,
+      "vectorize_seconds": 2.5690442089689896
+    },
+    {
+      "classifier": "svm_calibrated",
+      "features": "word",
+      "alpha": 0.5,
+      "val_macro_f1": 0.79402459327067,
+      "val_accuracy": 0.7933333333333333,
+      "val_top3_accuracy": 0.9366666666666666,
+      "fit_seconds": 3.2055108749773353,
+      "vectorize_seconds": 2.5690442089689896
+    },
+    {
+      "classifier": "svm_calibrated",
+      "features": "word",
+      "alpha": 1.0,
+      "val_macro_f1": 0.7921083806830966,
+      "val_accuracy": 0.7916666666666666,
+      "val_top3_accuracy": 0.9383333333333334,
+      "fit_seconds": 2.1642536249710247,
+      "vectorize_seconds": 2.5690442089689896
+    },
+    {
+      "classifier": "svm_calibrated",
+      "features": "word",
+      "alpha": 2.0,
+      "val_macro_f1": 0.7901608665944053,
+      "val_accuracy": 0.79,
+      "val_top3_accuracy": 0.9383333333333334,
+      "fit_seconds": 1.6253927090438083,
+      "vectorize_seconds": 2.5690442089689896
+    },
+    {
+      "classifier": "svm_calibrated",
+      "features": "word",
+      "alpha": 4.0,
+      "val_macro_f1": 0.7778404139619557,
+      "val_accuracy": 0.7783333333333333,
+      "val_top3_accuracy": 0.94,
+      "fit_seconds": 1.2308749579824507,
+      "vectorize_seconds": 2.5690442089689896
+    },
+    {
+      "classifier": "svm_calibrated",
+      "features": "word",
+      "alpha": 8.0,
+      "val_macro_f1": 0.7727675537778516,
+      "val_accuracy": 0.7733333333333333,
+      "val_top3_accuracy": 0.9433333333333334,
+      "fit_seconds": 1.1725525410147384,
+      "vectorize_seconds": 2.5690442089689896
+    },
+    {
+      "classifier": "logreg",
+      "features": "word+char",
+      "alpha": 0.0625,
+      "val_macro_f1": 0.7837411759674177,
+      "val_accuracy": 0.7816666666666666,
+      "val_top3_accuracy": 0.945,
+      "fit_seconds": 17.172713791951537,
+      "vectorize_seconds": 11.290189957944676
+    },
+    {
+      "classifier": "logreg",
+      "features": "word+char",
+      "alpha": 0.125,
+      "val_macro_f1": 0.7837378350415534,
+      "val_accuracy": 0.7816666666666666,
+      "val_top3_accuracy": 0.9416666666666667,
+      "fit_seconds": 18.70813204103615,
+      "vectorize_seconds": 11.290189957944676
+    },
+    {
+      "classifier": "logreg",
+      "features": "word+char",
+      "alpha": 0.25,
+      "val_macro_f1": 0.7810383609707373,
+      "val_accuracy": 0.7783333333333333,
+      "val_top3_accuracy": 0.9416666666666667,
+      "fit_seconds": 18.450181416003034,
+      "vectorize_seconds": 11.290189957944676
+    },
+    {
+      "classifier": "logreg",
+      "features": "word+char",
+      "alpha": 0.5,
+      "val_macro_f1": 0.7771472870236861,
+      "val_accuracy": 0.775,
+      "val_top3_accuracy": 0.945,
+      "fit_seconds": 14.548645374947228,
+      "vectorize_seconds": 11.290189957944676
+    },
+    {
+      "classifier": "logreg",
+      "features": "word+char",
+      "alpha": 1.0,
+      "val_macro_f1": 0.7812380703181565,
+      "val_accuracy": 0.78,
+      "val_top3_accuracy": 0.945,
+      "fit_seconds": 12.469598957919516,
+      "vectorize_seconds": 11.290189957944676
+    },
+    {
+      "classifier": "svm_calibrated",
+      "features": "word+char",
+      "alpha": 0.5,
+      "val_macro_f1": 0.7977711584119213,
+      "val_accuracy": 0.7966666666666666,
+      "val_top3_accuracy": 0.9433333333333334,
+      "fit_seconds": 17.944800750003196,
+      "vectorize_seconds": 11.290189957944676
+    },
+    {
+      "classifier": "svm_calibrated",
+      "features": "word+char",
+      "alpha": 1.0,
+      "val_macro_f1": 0.7974530490491176,
+      "val_accuracy": 0.7966666666666666,
+      "val_top3_accuracy": 0.9416666666666667,
+      "fit_seconds": 10.669787707971409,
+      "vectorize_seconds": 11.290189957944676
+    },
+    {
+      "classifier": "svm_calibrated",
+      "features": "word+char",
+      "alpha": 2.0,
+      "val_macro_f1": 0.8004359356671777,
+      "val_accuracy": 0.8,
+      "val_top3_accuracy": 0.9433333333333334,
+      "fit_seconds": 7.658544500009157,
+      "vectorize_seconds": 11.290189957944676
+    },
+    {
+      "classifier": "svm_calibrated",
+      "features": "word+char",
+      "alpha": 4.0,
+      "val_macro_f1": 0.8003911528363812,
+      "val_accuracy": 0.8,
+      "val_top3_accuracy": 0.94,
+      "fit_seconds": 5.523283374961466,
+      "vectorize_seconds": 11.290189957944676
+    },
+    {
+      "classifier": "svm_calibrated",
+      "features": "word+char",
+      "alpha": 8.0,
+      "val_macro_f1": 0.8000858925742517,
+      "val_accuracy": 0.8,
+      "val_top3_accuracy": 0.9383333333333334,
+      "fit_seconds": 4.66684258391615,
+      "vectorize_seconds": 11.290189957944676
+    }
+  ],
+  "best": {
+    "classifier": "svm_calibrated",
+    "features": "word+char",
+    "alpha": 2.0
+  },
+  "best_val_macro_f1": 0.8004359356671777,
+  "data": "data/extract/complaints_sample.csv.gz"
+}
