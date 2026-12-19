@@ -70,3 +70,85 @@ def test_top_k_accuracy_hand_counted():
     assert top_k_accuracy(truth, ranked, 1) == pytest.approx(1 / 4)  # only row 0
     assert top_k_accuracy(truth, ranked, 2) == pytest.approx(1 / 4)  # row 3 has b third
     assert top_k_accuracy(truth, ranked, 3) == pytest.approx(1.0)
+
+
+# paired bootstrap
+
+from complaint_sorter.evaluate import bootstrap_indices, macro_f1_counts, paired_bootstrap, percentile_interval  # noqa: E402
+
+
+def test_identical_predictions_give_zero_width_difference():
+    out = paired_bootstrap(Y_TRUE, Y_PRED, list(Y_PRED), LABELS, n_boot=2000, seed=3)
+    assert out["diff"]["low"] == 0.0 and out["diff"]["high"] == 0.0  # same rows same predictions so every resample ties
+    assert out["diff"]["point"] == 0.0
+    assert out["diff"]["share_tied"] == 1.0
+    assert out["a"] == out["b"]
+    assert out["a"]["low"] < out["a"]["point"] < out["a"]["high"]  # each model alone still has a real width
+
+
+def test_perfect_model_interval_is_one_to_one():
+    out = paired_bootstrap(Y_TRUE, Y_TRUE, Y_PRED, LABELS, n_boot=500)
+    assert (out["a"]["low"], out["a"]["high"]) == (1.0, 1.0)
+    assert out["diff"]["low"] >= 0.0  # a perfect model can never lose a resample
+
+
+def test_hand_resamples():
+    truth = ["a", "a", "b", "b"]
+    perfect = ["a", "a", "b", "b"]
+    one_off = ["a", "b", "b", "b"]  # second a called b
+    idx = np.array([[0, 1, 2, 3],  # whole set: b model a f1 2/3, b f1 4/5, macro 11/15
+                    [0, 0, 2, 2],  # only rows both get right, macro 1
+                    [1, 1, 3, 3]])  # a f1 0, b f1 2*2/(4+2) = 2/3, macro 1/3
+    out = paired_bootstrap(truth, perfect, one_off, ["a", "b"], indices=idx, level=0.5)
+    assert out["n_boot"] == 3
+    assert out["b"]["point"] == pytest.approx(11 / 15)
+    assert out["b"]["boot_mean"] == pytest.approx((11 / 15 + 1 + 1 / 3) / 3)
+    assert out["a"]["boot_mean"] == 1.0
+    # diffs are 4/15, 0, 2/3, sorted 0, 4/15, 2/3, 25th and 75th percentile sit halfway between neighbours
+    assert out["diff"]["low"] == pytest.approx(2 / 15)
+    assert out["diff"]["high"] == pytest.approx(7 / 15)
+    assert out["diff"]["point"] == pytest.approx(4 / 15)
+    assert out["diff"]["share_a_better"] == pytest.approx(2 / 3)
+    assert out["diff"]["share_tied"] == pytest.approx(1 / 3)
+    assert out["diff"]["share_b_better"] == 0.0
+
+
+def test_resample_scores_match_sklearn():
+    idx = bootstrap_indices(len(Y_TRUE), 40, seed=1)
+    other = list("abcabcabcabc")
+    out = paired_bootstrap(Y_TRUE, Y_PRED, other, LABELS, indices=idx)
+    # sklearn only averages over labels present in the resample, same rule as macro_f1_counts
+    expect_a = [f1_score([Y_TRUE[i] for i in row], [Y_PRED[i] for i in row], average="macro") for row in idx]
+    expect_b = [f1_score([Y_TRUE[i] for i in row], [other[i] for i in row], average="macro") for row in idx]
+    assert out["a"]["boot_mean"] == pytest.approx(np.mean(expect_a))
+    assert out["b"]["boot_mean"] == pytest.approx(np.mean(expect_b))
+    assert out["a"]["point"] == pytest.approx(summarize(Y_TRUE, Y_PRED, LABELS)["macro_f1"])  # 0.757937 from the paper matrix
+
+
+def test_chunk_size_and_seed():
+    one = paired_bootstrap(Y_TRUE, Y_PRED, list("abcabcabcabc"), LABELS, n_boot=300, seed=7, chunk=1)
+    big = paired_bootstrap(Y_TRUE, Y_PRED, list("abcabcabcabc"), LABELS, n_boot=300, seed=7, chunk=1000)
+    assert one == big  # chunking only saves memory
+    other_seed = paired_bootstrap(Y_TRUE, Y_PRED, list("abcabcabcabc"), LABELS, n_boot=300, seed=8)
+    assert other_seed["diff"]["boot_mean"] != one["diff"]["boot_mean"]
+
+
+def test_macro_f1_counts_skips_absent_class():
+    # class 0: tp 2 fp 0 fn 1 -> 4/5, class 1 never seen or predicted -> left out
+    assert macro_f1_counts(np.array([2, 0]), np.array([0, 0]), np.array([1, 0])) == pytest.approx(0.8)
+    # class 1 seen once and missed -> f1 0 and it counts, (4/5 + 0) / 2
+    assert macro_f1_counts(np.array([2, 0]), np.array([0, 0]), np.array([1, 1])) == pytest.approx(0.4)
+
+
+def test_percentile_interval_hand_values():
+    assert percentile_interval(np.arange(101.0), 0.90) == pytest.approx((5.0, 95.0))
+    assert percentile_interval(np.arange(101.0), 0.95) == pytest.approx((2.5, 97.5))
+
+
+def test_bootstrap_bad_input():
+    with pytest.raises(ValueError):
+        paired_bootstrap(["a"], ["a", "b"], ["a"], LABELS)
+    with pytest.raises(ValueError):
+        paired_bootstrap([], [], [], LABELS)
+    with pytest.raises(KeyError):
+        paired_bootstrap(["a"], ["q"], ["a"], LABELS)
