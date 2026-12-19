@@ -1,0 +1,360 @@
+{
+  "window": "test",
+  "normalised": "by row, each true class sums to 1",
+  "models": {
+    "tfidf": {
+      "model": "tfidf_svm_calibrated",
+      "n": 1190,
+      "labels": [
+        "credit_reporting",
+        "debt_collection",
+        "credit_card",
+        "prepaid_card",
+        "checking_savings",
+        "mortgage",
+        "student_loan",
+        "vehicle_loan",
+        "personal_loan",
+        "money_transfer"
+      ],
+      "row_share": [
+        [
+          0.75,
+          0.0833,
+          0.0583,
+          0.0,
+          0.0083,
+          0.0,
+          0.0083,
+          0.075,
+          0.0167,
+          0.0
+        ],
+        [
+          0.2917,
+          0.5833,
+          0.0583,
+          0.0,
+          0.0083,
+          0.0,
+          0.0083,
+          0.0167,
+          0.0333,
+          0.0
+        ],
+        [
+          0.075,
+          0.0583,
+          0.7083,
+          0.05,
+          0.0583,
+          0.0083,
+          0.0,
+          0.0083,
+          0.025,
+          0.0083
+        ],
+        [
+          0.0083,
+          0.0,
+          0.025,
+          0.8833,
+          0.05,
+          0.0,
+          0.0,
+          0.0083,
+          0.0,
+          0.025
+        ],
+        [
+          0.0167,
+          0.0167,
+          0.05,
+          0.0667,
+          0.775,
+          0.0,
+          0.0,
+          0.0,
+          0.025,
+          0.05
+        ],
+        [
+          0.0167,
+          0.0167,
+          0.0,
+          0.0,
+          0.0167,
+          0.8667,
+          0.0083,
+          0.0167,
+          0.05,
+          0.0083
+        ],
+        [
+          0.0182,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0182,
+          0.9091,
+          0.0091,
+          0.0364,
+          0.0091
+        ],
+        [
+          0.1,
+          0.0417,
+          0.0167,
+          0.0,
+          0.0167,
+          0.0,
+          0.0,
+          0.7083,
+          0.0917,
+          0.025
+        ],
+        [
+          0.025,
+          0.0917,
+          0.025,
+          0.0083,
+          0.0333,
+          0.025,
+          0.0083,
+          0.0667,
+          0.675,
+          0.0417
+        ],
+        [
+          0.0,
+          0.0,
+          0.0167,
+          0.0417,
+          0.2417,
+          0.0167,
+          0.0083,
+          0.025,
+          0.0083,
+          0.6417
+        ]
+      ],
+      "top_swaps": [
+        {
+          "true": "debt_collection",
+          "predicted": "credit_reporting",
+          "count": 35,
+          "share_of_true": 0.2916666666666667,
+          "true_total": 120
+        },
+        {
+          "true": "money_transfer",
+          "predicted": "checking_savings",
+          "count": 29,
+          "share_of_true": 0.24166666666666667,
+          "true_total": 120
+        },
+        {
+          "true": "vehicle_loan",
+          "predicted": "credit_reporting",
+          "count": 12,
+          "share_of_true": 0.1,
+          "true_total": 120
+        },
+        {
+          "true": "vehicle_loan",
+          "predicted": "personal_loan",
+          "count": 11,
+          "share_of_true": 0.09166666666666666,
+          "true_total": 120
+        },
+        {
+          "true": "personal_loan",
+          "predicted": "debt_collection",
+          "count": 11,
+          "share_of_true": 0.09166666666666666,
+          "true_total": 120
+        }
+      ],
+      "results": "docs/results/baseline_product.json",
+      "figure": "docs/figures/confusion_tfidf.png"
+    },
+    "bert": {
+      "model": "bert_small",
+      "n": 1190,
+      "labels": [
+        "credit_reporting",
+        "debt_collection",
+        "credit_card",
+        "prepaid_card",
+        "checking_savings",
+        "mortgage",
+        "student_loan",
+        "vehicle_loan",
+        "personal_loan",
+        "money_transfer"
+      ],
+      "row_share": [
+        [
+          0.8,
+          0.0833,
+          0.075,
+          0.0,
+          0.0,
+          0.0083,
+          0.0,
+          0.0333,
+          0.0,
+          0.0
+        ],
+        [
+          0.2917,
+          0.5833,
+          0.05,
+          0.0,
+          0.0,
+          0.0,
+          0.0083,
+          0.025,
+          0.0333,
+          0.0083
+        ],
+        [
+          0.0667,
+          0.05,
+          0.6917,
+          0.0583,
+          0.075,
+          0.0,
+          0.0,
+          0.0083,
+          0.0333,
+          0.0167
+        ],
+        [
+          0.0,
+          0.0083,
+          0.0583,
+          0.7833,
+          0.075,
+          0.0,
+          0.0,
+          0.0,
+          0.0083,
+          0.0667
+        ],
+        [
+          0.0167,
+          0.0,
+          0.05,
+          0.1083,
+          0.6833,
+          0.0083,
+          0.0,
+          0.0167,
+          0.0333,
+          0.0833
+        ],
+        [
+          0.025,
+          0.0083,
+          0.0083,
+          0.0,
+          0.0083,
+          0.8583,
+          0.0167,
+          0.0,
+          0.075,
+          0.0
+        ],
+        [
+          0.0182,
+          0.0091,
+          0.0,
+          0.0091,
+          0.0,
+          0.0091,
+          0.9,
+          0.0091,
+          0.0273,
+          0.0182
+        ],
+        [
+          0.1,
+          0.0417,
+          0.0083,
+          0.0,
+          0.0,
+          0.0,
+          0.0083,
+          0.7917,
+          0.0417,
+          0.0083
+        ],
+        [
+          0.025,
+          0.0417,
+          0.0417,
+          0.0083,
+          0.05,
+          0.0167,
+          0.0167,
+          0.1,
+          0.675,
+          0.025
+        ],
+        [
+          0.0,
+          0.0083,
+          0.0167,
+          0.025,
+          0.25,
+          0.0083,
+          0.0083,
+          0.0167,
+          0.0167,
+          0.65
+        ]
+      ],
+      "top_swaps": [
+        {
+          "true": "debt_collection",
+          "predicted": "credit_reporting",
+          "count": 35,
+          "share_of_true": 0.2916666666666667,
+          "true_total": 120
+        },
+        {
+          "true": "money_transfer",
+          "predicted": "checking_savings",
+          "count": 30,
+          "share_of_true": 0.25,
+          "true_total": 120
+        },
+        {
+          "true": "checking_savings",
+          "predicted": "prepaid_card",
+          "count": 13,
+          "share_of_true": 0.10833333333333334,
+          "true_total": 120
+        },
+        {
+          "true": "vehicle_loan",
+          "predicted": "credit_reporting",
+          "count": 12,
+          "share_of_true": 0.1,
+          "true_total": 120
+        },
+        {
+          "true": "personal_loan",
+          "predicted": "vehicle_loan",
+          "count": 12,
+          "share_of_true": 0.1,
+          "true_total": 120
+        }
+      ],
+      "results": "docs/results/bert_product.json",
+      "figure": "docs/figures/confusion_bert.png"
+    }
+  }
+}

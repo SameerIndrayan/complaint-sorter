@@ -37,3 +37,6 @@ jobs:
 
       - name: calibration of the tf-idf model
         run: python -m complaint_sorter.calibration --models tfidf --results /tmp/baseline_product.json --out /tmp/calibration.json --fig-dir /tmp/figures  # tfidf only, same reason as the benchmark
+
+      - name: confusion matrix figures from the results json
+        run: python -m complaint_sorter.confusion_figure --models tfidf --results /tmp/baseline_product.json --out /tmp/confusion.json --fig-dir /tmp/figures  # reads the json the run step wrote, nothing is trained
