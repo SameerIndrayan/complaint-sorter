@@ -67,7 +67,7 @@ class IssueRouter:
                     out[i] = [(m, 1.0)]
                 continue
             for i, ranked in zip(idx, m.top_k([texts[i] for i in idx], k=k)):
-                out[i] = ranked
+                out[i] = [(str(c), p) for c, p in ranked]  # plain str, not numpy str, so results dump to json
         return out
 
     def majority(self, product: str, k: int = 3) -> list[str]:

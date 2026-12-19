@@ -69,7 +69,7 @@ def test_route_returns_issue_inside_the_predicted_product(tiny_model_path, tiny_
     res = route(TfidfBaseline.load(tiny_model_path), "my mortgage escrow payment was lost and a late fee charged",
                 issue_model=IssueRouter.load(tiny_issue_path))
     assert res["product"] == "mortgage"
-    assert res["issue"] == "payment_process"
+    assert res["issue"] == "payment_process" and type(res["issue"]) is str and type(res["product"]) is str
     assert res["issue_name"] == "Trouble during payment process"
     assert {r["issue"] for r in res["issue_top"]} == {"payment_process", "struggling_to_pay"}  # only mortgage issues
     assert 0.5 < res["issue_confidence"] <= 1  # two issues so the winner is above a half

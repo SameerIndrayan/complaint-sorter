@@ -15,6 +15,7 @@ def route(model: TfidfBaseline, text: str, mode: str = "mask", k: int = 3, n_ter
         raise ValueError("no words left once the placeholders are removed")  # only XXXX or blank
     cleaned = clean_text(text, mode)  # same cleaning the model was trained with
     ranked = model.top_k([cleaned], k=k)[0]
+    ranked = [(str(c), p) for c, p in ranked]  # plain str, not numpy str
     best, conf = ranked[0]
     out = {
         "product": best,
