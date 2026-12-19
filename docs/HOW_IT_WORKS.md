@@ -71,7 +71,36 @@ For 10 classes, multinomial logistic regression learns one weight per term per c
 
 Because the score is a sum over terms, we can show *why* a complaint got its class: the word terms with the largest `tfidf value x weight` for that class. That is the "TF-IDF terms that pushed it there" line in the app.
 
-## 7. Measuring it (`evaluate.py`)
+## 7. Linear SVM, calibration and tuning (`tune.py`)
+
+Logistic regression is one of two linear models we try. The other is a **linear SVM** (`LinearSVC`). It also learns one weight per term per class (one class against the rest), but it is trained differently. It only cares about getting each complaint on the right side of the line with some margin, and ignores complaints that are already easily right. On sparse text features this often works a little better.
+
+An SVM gives a score, not a probability. The app needs probabilities for its confidence and top-3 list, so we wrap the SVM in `CalibratedClassifierCV`:
+
+1. The train window is cut into 3 folds.
+2. An SVM is trained on 2 folds and scores the third fold, which it has not seen.
+3. A sigmoid (`1 / (1 + exp(-(a x score + b)))`) is fitted per class to turn those unseen scores into probabilities. This is Platt scaling.
+4. This repeats for each fold, and at prediction time the three calibrated SVMs are averaged.
+
+That is why the SVM is about twice as slow per complaint: it runs three models. For the "terms that pushed it there" line we average the three SVMs' weights.
+
+**Tuning** means picking the settings that are not learned from data. We try 20:
+
+| choice | values |
+|---|---|
+| classifier | logistic regression, calibrated linear SVM |
+| features | word only, word + character |
+| alpha (regularisation, `C = 1/alpha`) | logistic regression 0.0625 to 1, SVM 0.5 to 8, five values each, doubling |
+
+Each setting is trained on the train window and scored on the **validation** window by macro F1, and the highest wins. The test window must not help pick the setting, or its score would no longer be a fair estimate for new complaints. So `tune.py` splits with only the train and validation windows, and test rows are dropped before any text is read. `tests/test_tune.py` checks this two ways. First it overwrites every test-window complaint with a nonsense word and a label that does not exist, and checks the nonsense word is never read and the scores do not change. Second it checks the scores equal those from a tuning run with the test rows deleted.
+
+To save time, the TF-IDF vocabulary is fitted once per feature set and shared by all the alphas and both classifiers. Another test checks this gives exactly the same validation scores as fitting the whole pipeline from scratch.
+
+`tune.py` writes every setting and its score to `docs/results/tuning.json`. `run.py` reads the winner from that file, trains it on the train window and only then scores the test window, once.
+
+One caution: picking the best of 20 on 600 validation complaints flatters the winner a bit. On this data the winner gained 0.019 macro F1 on validation over the old setting but only 0.006 on test.
+
+## 8. Measuring it (`evaluate.py`)
 
 Everything comes from the **confusion matrix**: rows are the true class, columns the predicted class. For one class:
 
@@ -94,7 +123,7 @@ Class a: precision 3/4 = 0.75, recall 3/5 = 0.60, F1 = 0.667. Class c: precision
 - **weighted F1** weights each class by how many complaints it has.
 - **top-3 accuracy** counts a complaint as right if the true class is in the model's top three. That matters for routing, because a reviewer could pick from three suggestions.
 
-## 8. Benchmark (`bench.py`)
+## 9. Benchmark (`bench.py`)
 
 `bench.py` loads the saved model and the test window and measures:
 
@@ -103,10 +132,10 @@ Class a: precision 3/4 = 0.75, recall 3/5 = 0.60, F1 = 0.667. Class c: precision
 
 It writes `docs/results/bench.json`, and the README table is copied from that file.
 
-## 9. The app (`predict.py`, `app/streamlit_app.py`)
+## 10. The app (`predict.py`, `app/streamlit_app.py`)
 
 `predict.route` cleans one pasted complaint the same way as in training, asks the model for its top 3, and collects the driving terms. The Streamlit page wraps that in a chat layout with `st.chat_input` and `st.chat_message`. If a text is only placeholders (`XXXX XXXX`), it refuses, because there is nothing to classify.
 
 ## What is not built yet
 
-The small BERT model, issue prediction, calibration, bootstrap confidence intervals and the written error analysis. They are listed in order in [ROADMAP.md](ROADMAP.md).
+The small BERT model, issue prediction, the calibration curve, bootstrap confidence intervals and the written error analysis. They are listed in order in [ROADMAP.md](ROADMAP.md).
