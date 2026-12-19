@@ -1,0 +1,49 @@
+{
+  "a": "tfidf",
+  "b": "bert",
+  "test_rows": 1190,
+  "method": "paired percentile bootstrap over test complaints, both models scored on the same resampled rows",
+  "bootstrap": {
+    "n": 1190,
+    "n_boot": 10000,
+    "seed": 0,
+    "level": 0.95,
+    "a": {
+      "point": 0.7514575691256983,
+      "low": 0.7261770052453891,
+      "high": 0.7733299178154631,
+      "se": 0.012031786734388367,
+      "boot_mean": 0.7504418412514219
+    },
+    "b": {
+      "point": 0.7432556454164589,
+      "low": 0.7180742938381843,
+      "high": 0.7655419631521394,
+      "se": 0.012273408866219571,
+      "boot_mean": 0.7422645015444652
+    },
+    "diff": {
+      "point": 0.008201923709239334,
+      "low": -0.012299553395151019,
+      "high": 0.02902601062295117,
+      "se": 0.010521442153884526,
+      "boot_mean": 0.008177339706956662,
+      "share_a_better": 0.7798,
+      "share_b_better": 0.2202,
+      "share_tied": 0.0
+    }
+  },
+  "paired_counts": {
+    "both_right": 807,
+    "only_a_right": 84,
+    "only_b_right": 74,
+    "both_wrong": 225,
+    "same_prediction": 986
+  },
+  "run_json_macro_f1": {
+    "tfidf": 0.7514575691256983,
+    "bert": 0.7432556454164589
+  },
+  "matches_run_json": true,
+  "data": "data/extract/complaints_sample.csv.gz"
+}
