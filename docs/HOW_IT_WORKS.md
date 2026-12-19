@@ -206,7 +206,7 @@ After 4 epochs the best copy is loaded back, and only then is the test window sc
 
 **Tests without a download.** The unit tests build a tiny BERT with random weights (2 layers, hidden size 32) and a hand-written vocabulary of about 70 words. It learns the 9 hand-written complaints from the baseline tests, and the tests check probabilities, top-3 order, that a long text is cut to the max length, that the same seed gives the same weights, and that saving and loading gives the same answers.
 
-**What it scored.** On the test window BERT gets 0.743 macro F1 against 0.751 for the tuned TF-IDF SVM, with 0.740 accuracy and 0.921 top-3 accuracy. Training took 378 seconds on 20 CPU threads, about 30 times the 12.6 seconds of the SVM. It wins on vehicle loans (+0.059 F1), credit reporting (+0.031) and debt collection (+0.020), and loses on prepaid cards (-0.075) and checking and savings (-0.064). Both models make the same two biggest mistakes: 35 debt collection complaints called credit reporting, and 29 (TF-IDF) or 30 (BERT) money transfer complaints called checking or savings. Whether the 0.008 gap is more than noise is checked later with a bootstrap.
+**What it scored.** On the test window BERT gets 0.743 macro F1 against 0.751 for the tuned TF-IDF SVM, with 0.740 accuracy and 0.921 top-3 accuracy. Training took 378 seconds on 20 CPU threads, about 30 times the 12.6 seconds of the SVM. It wins on vehicle loans (+0.059 F1), credit reporting (+0.031) and debt collection (+0.020), and loses on prepaid cards (-0.075) and checking and savings (-0.064). Both models make the same two biggest mistakes: 35 debt collection complaints called credit reporting, and 29 (TF-IDF) or 30 (BERT) money transfer complaints called checking or savings. Whether the 0.008 gap is more than noise is checked with a bootstrap in section 12. It is not.
 
 **Why not train longer?** Validation macro F1 was still going up at epoch 4 (0.703, 0.731, 0.762, 0.766), so we also ran 8 epochs. The best validation score was 0.767 at epoch 6, only 0.0016 higher, for twice the training time. That is too small a difference on 600 complaints to choose on, so 4 epochs stays the default. The 8 epoch run is kept in `docs/results/bert_product_8_epochs.json`. It scored 0.728 on test, which we only looked at after deciding.
 
@@ -226,10 +226,32 @@ Accuracy is half of the TF-IDF vs BERT question. The other half is cost: how lon
 
 It writes `docs/results/bench.json` (and `docs/results/bench_1_thread.json` for the 1 thread run), and the README table is copied from what it prints.
 
-## 12. The app (`predict.py`, `app/streamlit_app.py`)
+## 12. Is the gap real? The paired bootstrap (`bootstrap.py`)
+
+TF-IDF scores 0.751 macro F1 and BERT 0.743. The test window is only 1,190 complaints. With a different 1,190 complaints from the same months, both numbers would move a little, and the order could flip. The bootstrap asks how much they would move, using only the complaints we have.
+
+**One resample.** Draw 1,190 row numbers from 0 to 1,189 at random *with replacement*. Some complaints come up twice or three times, and about a third (on average 1/e, 36.8 percent) do not come up at all. Score both models on that resampled test set. This acts like a new test window drawn from the same kind of complaints.
+
+**Many resamples.** Do it 10,000 times and keep three numbers each time: TF-IDF macro F1, BERT macro F1 and their difference. The 95 percent interval is the range between the 2.5th and 97.5th percentile of the 10,000 values (the percentile bootstrap). If the interval for the difference contains 0, the test window cannot tell which model is better.
+
+**Why paired.** Both models are scored on *the same* resample each time. Some resamples happen to have many easy complaints and both models go up together. The difference cancels that shared luck. Here the two models' scores move together with a correlation of about 0.63 across resamples. The bootstrap standard deviation of the difference is 0.0105, against 0.0172 if the two models had been resampled separately. An unpaired comparison would give an interval about 1.6 times too wide.
+
+**Macro F1 needs the whole resample.** Accuracy is an average over complaints, so the right-or-wrong of each complaint is all you need. Macro F1 is not: each class's F1 depends on its precision and recall, which depend on every complaint in the resample. So `evaluate.py` rebuilds the true positive, false positive and false negative counts per class for each resample, and uses F1 = 2 TP / (2 TP + FP + FN). That is the same F1 as 2PR / (P + R), written so that it never divides by zero. All 10,000 resamples are counted with NumPy `bincount` in blocks of 500, which takes about 0.2 seconds here.
+
+**A class missing from a resample.** On 1,190 complaints with about 120 per class this practically never happens, but in small tests it does. A class that is neither in the truth nor in the predictions of a resample is left out of that resample's average, as scikit-learn does, instead of counting as F1 = 0, which would drag the scores down for no reason.
+
+**Checks by hand.** If both models make exactly the same predictions, every resample gives the same F1 to both, so the difference interval must be exactly 0 to 0. A test checks this. Another test passes three resamples chosen by hand on a 4-row example and checks every number against values worked out on paper (for example, the difference interval at level 0.5 is 2/15 to 7/15). A third checks the per-resample macro F1 against scikit-learn's `f1_score` on 40 random resamples.
+
+**What it found.** TF-IDF minus BERT is +0.0082, with a 95 percent interval of -0.0123 to +0.0290. The interval contains 0, so the gap is noise at this test size. TF-IDF is ahead in 78 percent of the resamples, which is not the same as a 78 percent chance that it is better, but shows the lean. Each model on its own has an interval about 0.047 wide (TF-IDF 0.726 to 0.773, BERT 0.718 to 0.766). Counting complaints gives the same picture: 84 complaints only TF-IDF gets right and 74 only BERT gets right, out of 1,190. A different random seed moves the interval ends by less than 0.0015.
+
+So the honest conclusion is "the two models are about equally accurate on this extract, and TF-IDF is far cheaper", not "TF-IDF is more accurate".
+
+`bootstrap.py` also checks that the saved models reproduce the macro F1 written by `run.py` and `transformer.py` (`matches_run_json` in `docs/results/bootstrap.json`), so the interval belongs to the models in the tables.
+
+## 13. The app (`predict.py`, `app/streamlit_app.py`)
 
 `predict.route` cleans one pasted complaint the same way as in training, asks the product model for its top 3, collects the driving terms, and if the issue models are saved (`artifacts/issue_models.joblib`) asks the predicted product's issue model for its top 3 issues. The Streamlit page wraps that in a chat layout with `st.chat_input` and `st.chat_message`. If a text is only placeholders (`XXXX XXXX`), it refuses, because there is nothing to classify.
 
 ## What is not built yet
 
-The calibration curve, bootstrap confidence intervals and the written error analysis. The app still uses only the TF-IDF models. They are listed in order in [ROADMAP.md](ROADMAP.md).
+The calibration curve and the written error analysis. The app still uses only the TF-IDF models. They are listed in order in [ROADMAP.md](ROADMAP.md).
