@@ -1,0 +1,210 @@
+{
+  "data": "data/extract/complaints_sample.csv.gz",
+  "table": {
+    "product_classes": 10,
+    "raw_pairs": 236,
+    "dropped_pairs": 26,
+    "stable_issues": {
+      "credit_reporting": 6,
+      "debt_collection": 6,
+      "credit_card": 10,
+      "prepaid_card": 6,
+      "checking_savings": 6,
+      "mortgage": 5,
+      "student_loan": 4,
+      "vehicle_loan": 5,
+      "personal_loan": 14,
+      "money_transfer": 10
+    }
+  },
+  "extract": {
+    "rows": 10190,
+    "rows_dropped": 0,
+    "drop_share": 0.0,
+    "per_class": {
+      "checking_savings": {
+        "rows": 1020,
+        "rows_dropped": 0,
+        "raw_issue_names": 7,
+        "stable_issues": 6
+      },
+      "credit_card": {
+        "rows": 1020,
+        "rows_dropped": 0,
+        "raw_issue_names": 15,
+        "stable_issues": 10
+      },
+      "credit_reporting": {
+        "rows": 1020,
+        "rows_dropped": 0,
+        "raw_issue_names": 8,
+        "stable_issues": 6
+      },
+      "debt_collection": {
+        "rows": 1020,
+        "rows_dropped": 0,
+        "raw_issue_names": 7,
+        "stable_issues": 6
+      },
+      "money_transfer": {
+        "rows": 1020,
+        "rows_dropped": 0,
+        "raw_issue_names": 17,
+        "stable_issues": 10
+      },
+      "mortgage": {
+        "rows": 1020,
+        "rows_dropped": 0,
+        "raw_issue_names": 9,
+        "stable_issues": 5
+      },
+      "personal_loan": {
+        "rows": 1020,
+        "rows_dropped": 0,
+        "raw_issue_names": 27,
+        "stable_issues": 14
+      },
+      "prepaid_card": {
+        "rows": 1020,
+        "rows_dropped": 0,
+        "raw_issue_names": 6,
+        "stable_issues": 6
+      },
+      "student_loan": {
+        "rows": 1010,
+        "rows_dropped": 0,
+        "raw_issue_names": 9,
+        "stable_issues": 4
+      },
+      "vehicle_loan": {
+        "rows": 1020,
+        "rows_dropped": 0,
+        "raw_issue_names": 11,
+        "stable_issues": 5
+      }
+    }
+  },
+  "drift": {
+    "val": {
+      "raw_issue": {
+        "rows": 600,
+        "unseen_rows": 25,
+        "unseen_share": 0.041666666666666664,
+        "unseen_pairs": [
+          "checking_savings | Incorrect information on your report",
+          "credit_card | Problem with a company's investigation into an existing problem",
+          "credit_card | Problem with fraud alerts or security freezes",
+          "credit_reporting | Problem with a company's investigation into an existing problem",
+          "money_transfer | Trouble accessing funds in your mobile or digital wallet",
+          "mortgage | Problem with a company's investigation into an existing problem",
+          "personal_loan | Problem with a company's investigation into an existing problem",
+          "vehicle_loan | Repossession"
+        ]
+      },
+      "stable_issue": {
+        "rows": 600,
+        "unseen_rows": 0,
+        "unseen_share": 0.0,
+        "unseen_pairs": []
+      }
+    },
+    "test": {
+      "raw_issue": {
+        "rows": 1190,
+        "unseen_rows": 76,
+        "unseen_share": 0.06386554621848739,
+        "unseen_pairs": [
+          "credit_card | Problem with a company's investigation into an existing problem",
+          "credit_reporting | Problem with a company's investigation into an existing problem",
+          "debt_collection | Electronic communications",
+          "money_transfer | Trouble accessing funds in your mobile or digital wallet",
+          "mortgage | Problem with a company's investigation into an existing problem",
+          "personal_loan | Confusing or misleading advertising or marketing",
+          "personal_loan | Confusing or missing disclosures",
+          "student_loan | Issue where my lender is my school",
+          "student_loan | Problem with a company's investigation into an existing problem",
+          "vehicle_loan | Problem with a company's investigation into an existing problem",
+          "vehicle_loan | Repossession"
+        ]
+      },
+      "stable_issue": {
+        "rows": 1190,
+        "unseen_rows": 2,
+        "unseen_share": 0.0016806722689075631,
+        "unseen_pairs": [
+          "personal_loan | advertising_disclosures"
+        ]
+      }
+    }
+  },
+  "full_export": {
+    "first": "2015-03-19",
+    "last": "2024-02-09",
+    "raw_pairs_seen": 236,
+    "rows": 1686176,
+    "rows_dropped": 10233,
+    "drop_share": 0.006068761505323287,
+    "per_class": {
+      "checking_savings": {
+        "rows": 102134,
+        "rows_dropped": 6348,
+        "raw_issue_names": 18,
+        "stable_issues": 6
+      },
+      "credit_card": {
+        "rows": 130862,
+        "rows_dropped": 2403,
+        "raw_issue_names": 46,
+        "stable_issues": 10
+      },
+      "credit_reporting": {
+        "rows": 956439,
+        "rows_dropped": 32,
+        "raw_issue_names": 32,
+        "stable_issues": 6
+      },
+      "debt_collection": {
+        "rows": 234027,
+        "rows_dropped": 0,
+        "raw_issue_names": 11,
+        "stable_issues": 6
+      },
+      "money_transfer": {
+        "rows": 38455,
+        "rows_dropped": 0,
+        "raw_issue_names": 20,
+        "stable_issues": 10
+      },
+      "mortgage": {
+        "rows": 113466,
+        "rows_dropped": 0,
+        "raw_issue_names": 16,
+        "stable_issues": 5
+      },
+      "personal_loan": {
+        "rows": 23783,
+        "rows_dropped": 1443,
+        "raw_issue_names": 50,
+        "stable_issues": 14
+      },
+      "prepaid_card": {
+        "rows": 12291,
+        "rows_dropped": 0,
+        "raw_issue_names": 14,
+        "stable_issues": 6
+      },
+      "student_loan": {
+        "rows": 40065,
+        "rows_dropped": 7,
+        "raw_issue_names": 14,
+        "stable_issues": 4
+      },
+      "vehicle_loan": {
+        "rows": 34654,
+        "rows_dropped": 0,
+        "raw_issue_names": 15,
+        "stable_issues": 5
+      }
+    }
+  }
+}

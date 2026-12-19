@@ -30,3 +30,6 @@ jobs:
 
       - name: benchmark
         run: python -m complaint_sorter.bench --results /tmp/baseline_product.json --out /tmp/bench.json
+
+      - name: issue table coverage on the extract
+        run: python -m complaint_sorter.issues --out /tmp/issue_labels.json

@@ -19,6 +19,7 @@ Random train/test splits make text models look better than they are, because com
 
 - **Data**: real CFPB complaints with consumer narratives, 2020-01-01 to 2024-02-09. The live CFPB file no longer includes narratives, so the project reads the February 2024 CFPB export from a public CC0 mirror. Details, licence and retrieval date are in [docs/DATA.md](docs/DATA.md).
 - **Labels**: 21 raw CFPB product names, from three generations of the CFPB taxonomy, map to 10 stable classes (`labels.py`). Some old products are split by sub-product, for example prepaid cards inside the old "Credit card or prepaid card".
+- **Issue labels**: issue names drifted the same way, for example "Cont'd attempts collect debt not owed" became "Attempts to collect debt not owed" in 2017. A second table in `labels.py` maps all 236 (product class, issue name) pairs in the 2015 to 2024 export to 72 stable issues inside their product, or to an explicit drop. `issues.py` checks it on real rows (results below).
 - **Cleaning**: the CFPB replaces names and numbers with `XXXX`, dates with `XX/XX/XXXX` and wraps amounts as `{$250.00}`. `clean.py` can keep, mask or drop these placeholders. `ablation.py` trains the baseline once per mode on the same rows to measure the effect (results below).
 - **Split**: train 2020-01-01 to 2023-06-30, validation 2023-07-01 to 2023-09-30, test 2023-10-01 to 2024-02-09. `splitgap.py` also scores the same model on random splits of the same sizes to measure how much a random split would flatter it (results below).
 - **Baseline**: TF-IDF on word 1-2 grams and character 3-5 grams, then a class-weighted linear model. It gives probabilities, a top-3 list and the words that pushed a complaint toward its class.
@@ -33,8 +34,9 @@ The small fine-tuned BERT, the issue model, the error analysis and the findings 
 flowchart LR
     M[(CFPB Feb 2024 export<br/>CC0 parquet mirror)] --> F[fetch.py<br/>download, stratified extract]
     F --> X[(data/extract<br/>10,190 complaints)]
-    X --> L[labels.py<br/>21 product names to 10 classes]
+    X --> L[labels.py<br/>21 product names to 10 classes<br/>236 issue names to 72 issues]
     L --> C[clean.py<br/>XXXX keep / mask / drop]
+    L --> IS[issues.py<br/>issue table coverage and drift]
     C --> S[split.py<br/>train, val, test by date]
     S --> AB[ablation.py<br/>keep vs mask vs drop]
     S --> SG[splitgap.py<br/>time vs random split]
@@ -62,6 +64,7 @@ python -m complaint_sorter.run
 python -m complaint_sorter.bench
 python -m complaint_sorter.ablation
 python -m complaint_sorter.splitgap
+python -m complaint_sorter.issues --raw-dir data/raw
 ```
 
 ### Tuning on the validation window
@@ -141,6 +144,19 @@ Most of it is in credit reporting and debt collection, the pair the time-split m
 
 On the validation window the order flips: the time split scores 0.800 and the random splits 0.785 on average. That is expected, because the tuned setting was picked on the time split's validation window, so that number is flattered. Every number is in [docs/results/split_gap.json](docs/results/split_gap.json).
 
+### Issue labels across the renames
+
+`python -m complaint_sorter.issues --raw-dir data/raw` maps the issue of every complaint and counts what the table changes. No issue model is trained yet; this only checks the labels the issue model will use.
+
+| | complaints | issue name new to the train window (same product) | stable issue new to the train window |
+|---|---|---|---|
+| validation window | 600 | 25 (4.2 percent) | 0 |
+| test window | 1,190 | 76 (6.4 percent) | 2 (0.2 percent) |
+
+The new names in the test window come from the August 2023 form change: "Problem with a company's investigation into an existing problem" under five products, "Repossession" for car loans (split out of "Struggling to pay your loan"), "Electronic communications" for debt collection (split out of "Communication tactics"), "Trouble accessing funds in your mobile or digital wallet", "Issue where my lender is my school" and two personal loan advertising and disclosure issues. Only the last two have no older issue to map to, which leaves the 2 complaints.
+
+None of the 10,190 extract complaints lands on a dropped issue. On the whole export, 1,686,176 complaints from 2015-03-19 to 2024-02-09, 10,233 (0.6 percent) do, and 10,193 of those are from before April 2017, mostly old catch-all issues that the 2017 form split into several new ones. Per-product counts are in [docs/results/issue_labels.json](docs/results/issue_labels.json).
+
 ### Redaction ablation: keep vs mask vs drop
 
 `python -m complaint_sorter.ablation` trains the tuned setting (calibrated linear SVM, word+char, alpha 2) three times, once per redaction mode, and scores each on the validation and test windows. Only the text cleaning changes. The split is by date, so every mode sees the same complaints, and a test checks that the sorted complaint ids of each window hash to the same value in all three runs.
@@ -170,7 +186,7 @@ Per-class F1 on the test window:
 
 The three modes are within 0.0014 test macro F1 of each other, so on this extract the redaction mode makes no real difference. A paired count on the 1,190 test complaints says the same: against mask, keep changes 24 predictions, gets 8 right that mask got wrong and 7 wrong that mask got right; drop changes 14 predictions, 6 each way. A likely reason: placeholders are in 76 to 90 percent of the complaints of every class in the extract, so a placeholder token gets a low IDF weight and says little about the class, whatever it is called. Mask stays the default. The tuned setting was picked with mask, which if anything favours mask, and it still did not come out ahead. One training narrative is empty after drop because it was only placeholders. All numbers are in [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json).
 
-Raw numbers: [docs/results/tuning.json](docs/results/tuning.json), [docs/results/baseline_product.json](docs/results/baseline_product.json), [docs/results/bench.json](docs/results/bench.json), [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json) and [docs/results/split_gap.json](docs/results/split_gap.json).
+Raw numbers: [docs/results/tuning.json](docs/results/tuning.json), [docs/results/baseline_product.json](docs/results/baseline_product.json), [docs/results/bench.json](docs/results/bench.json), [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json), [docs/results/split_gap.json](docs/results/split_gap.json) and [docs/results/issue_labels.json](docs/results/issue_labels.json).
 
 ## How to run
 
@@ -188,6 +204,7 @@ python -m complaint_sorter.run           # train the chosen setting and score it
 python -m complaint_sorter.bench         # latency and throughput of the saved model
 python -m complaint_sorter.ablation      # keep vs mask vs drop on the same rows, about 1 minute here
 python -m complaint_sorter.splitgap      # time split vs 5 random splits of the same sizes, about 1.5 minutes here
+python -m complaint_sorter.issues        # issue table coverage and issue name drift on the extract
 streamlit run app/streamlit_app.py       # chat page at http://localhost:8501
 ```
 
@@ -196,6 +213,7 @@ To rebuild the extract from the source (downloads about 906 MB of parquet into `
 ```
 python -m complaint_sorter.fetch
 python -m complaint_sorter.fetch --check-official   # shows the live CFPB file has no narrative column
+python -m complaint_sorter.issues --raw-dir data/raw # issue table on every complaint in the export
 ```
 
 How the pieces work, in plain terms: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
@@ -206,7 +224,8 @@ How the pieces work, in plain terms: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md
 - The extract is capped per class and quarter, so it is close to balanced. On the real stream credit reporting is most complaints, and accuracy there would be different. A full-data run is on the roadmap.
 - Labels are what consumers picked on the CFPB form, not checked routing decisions. Some are wrong, which puts a ceiling on any score.
 - Narratives are cut to the first 4,000 characters.
-- Only the product is predicted so far. Issue prediction and the transformer comparison are not built yet.
+- Only the product is predicted so far. The issue labels are mapped, but the issue model and the transformer comparison are not built yet.
+- The issue table is a judgement call where an old issue was split into several new ones. Those are dropped unless the new form lists the old name as a sub-issue, and some merges (for example billing statement problems into `making_payments` for credit cards) are the closest fit, not an exact match.
 - The app is a study tool for one complaint at a time. It is not a production routing service and has no authentication or logging.
 
 ## License

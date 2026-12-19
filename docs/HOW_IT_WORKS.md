@@ -19,6 +19,24 @@ If we used the raw names as labels, the model would train on old names and then 
 
 Two tiny products with no clear queue are dropped. The test `test_labels.py` checks every raw name against a table written by hand.
 
+**Issues drift too.** The issue is the second thing a complaint gets routed on, for example "Attempts to collect debt not owed" inside debt collection. The CFPB renamed issues at the same points in time:
+
+| product | older name | newer name |
+|---|---|---|
+| debt collection | Cont'd attempts collect debt not owed (until April 2017) | Attempts to collect debt not owed |
+| credit reporting | Problem with a credit reporting company's investigation into an existing problem (until August 2023) | Problem with a company's investigation into an existing problem |
+| mortgage | Loan modification,collection,foreclosure (until April 2017) | Struggling to pay mortgage |
+
+So `labels.py` has a second table, `ISSUE_MAP`. It is keyed by the product class first, because the same issue name can mean different things in different products. "Fraud or scam" on an old prepaid card complaint is now "Problem with a purchase or transfer", but for money transfers it is still its own issue. It covers all 236 (product class, issue name) pairs that appear in the whole February 2024 export (2015 to 2024) and turns them into 72 stable issues across the 10 classes. Some rules it follows:
+
+- **A plain rename** maps both names to the same stable issue.
+- **An old catch-all that was split into several new issues** is mapped to one of them only when the new form lists the old name as a sub-issue. "Late fee" became a sub-issue of "Fees or interest", so it goes to `fees_interest`. Otherwise it is dropped on purpose (written as `None` in the table), for example "Account opening, closing, or management", which became three separate issues for bank accounts in 2017. A missing name raises an error instead of being dropped quietly.
+- **A 2023 split is merged back.** In August 2023 the CFPB moved the repossession sub-issues of car loans out of "Struggling to pay your loan" into a new issue "Repossession". The test window starts after that, so a model trained on the old form never saw "Repossession". Both go to `struggling_to_pay`. "Electronic communications" in debt collection is handled the same way.
+- **Credit report issues filed under another product** (for example "Incorrect information on your report" under a car loan) go to one `credit_report` issue for that product.
+- **Stray names** that belong to a different product and show up a handful of times (for example "Closing on a mortgage" under credit reporting, 2 complaints) are dropped.
+
+`python -m complaint_sorter.issues` checks the table on the extract. None of the 10,190 extract complaints hits a dropped name. In the test window, 6.4 percent of complaints (76 of 1,190) have an issue name that the train window never had for that product. After mapping, 0.2 percent (2 complaints) have a stable issue the train window never had: personal loan advertising and disclosure issues, which were added to that product in 2023 and have no older version. With `--raw-dir data/raw` it also runs on all 1,686,176 complaints in the downloaded export, where 10,233 complaints (0.6 percent) hit a dropped name. 10,193 of those are from before April 2017.
+
 ## 3. Cleaning and the XXXX placeholders (`clean.py`)
 
 Before publishing, the CFPB removes personal details:
@@ -151,4 +169,4 @@ It writes `docs/results/bench.json`, and the README table is copied from that fi
 
 ## What is not built yet
 
-The small BERT model, issue prediction, the calibration curve, bootstrap confidence intervals and the written error analysis. They are listed in order in [ROADMAP.md](ROADMAP.md).
+The small BERT model, issue prediction (the issue labels are ready, the model is not), the calibration curve, bootstrap confidence intervals and the written error analysis. They are listed in order in [ROADMAP.md](ROADMAP.md).
