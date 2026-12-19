@@ -2,7 +2,6 @@
 
 The first session built the foundation on `main`: the data fetch script and committed extract, the label map, cleaning, the time split, the TF-IDF baseline, metrics, the benchmark, the Streamlit chat page, tests and CI. Everything below comes next, one pull request per item, in this order.
 
-1. **Tune the TF-IDF baseline on the validation window**: Add a tuning step that tries alpha values, word-only vs word+char features, and a LinearSVC with probability calibration (CalibratedClassifierCV), picking the best by validation macro F1 only.
 2. **Measure the XXXX redaction ablation: keep vs mask vs drop**: Run the baseline with each redaction mode on the same time split and save the scores per mode.
 3. **Show how much a random split inflates the scores**: Score the baseline on a random split with the same window sizes as the time split (split.random_split already exists) and report the gap.
 4. **Map CFPB issue names across taxonomy changes**: Add an issue table to labels.py that maps old and new CFPB issue names to stable issue classes within each product (for example 'Cont'd attempts collect debt not owed' and 'Attempts to collect debt not owed').
@@ -31,3 +30,7 @@ The first session built the foundation on `main`: the data fetch script and comm
 - `split.py` gives train, validation and test windows by date.
 - `baseline.py`, `evaluate.py`, `run.py` and `bench.py` give the first measured results on the test window.
 - `app/streamlit_app.py` is the chat page for one complaint at a time.
+
+## Done since
+
+- Tuned the TF-IDF baseline on the validation window (`tune.py`). The calibrated linear SVM on word+char features won and is now what `run.py` trains.

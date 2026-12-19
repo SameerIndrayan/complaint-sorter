@@ -4,7 +4,7 @@ Routes free-text consumer finance complaints from the public CFPB Consumer Compl
 
 ![Streamlit chat page routing a debt collection complaint from the test window](docs/screenshot_chat.png)
 
-The complaint in the screenshot is a real CFPB narrative from 2023-10-26, which is inside the held-out test window.
+The complaint in the screenshot is a real CFPB narrative from 2023-10-26, which is inside the held-out test window. The screenshot was taken with the earlier logistic regression baseline, so the confidences shown differ a little from the current tuned model.
 
 ## Problem
 
@@ -21,7 +21,8 @@ Random train/test splits make text models look better than they are, because com
 - **Labels**: 21 raw CFPB product names, from three generations of the CFPB taxonomy, map to 10 stable classes (`labels.py`). Some old products are split by sub-product, for example prepaid cards inside the old "Credit card or prepaid card".
 - **Cleaning**: the CFPB replaces names and numbers with `XXXX`, dates with `XX/XX/XXXX` and wraps amounts as `{$250.00}`. `clean.py` can keep, mask or drop these placeholders, so their effect can be measured.
 - **Split**: train 2020-01-01 to 2023-06-30, validation 2023-07-01 to 2023-09-30, test 2023-10-01 to 2024-02-09.
-- **Baseline**: TF-IDF on word 1-2 grams and character 3-5 grams, then a class-weighted logistic regression. It gives probabilities, a top-3 list and the words that pushed a complaint toward its class.
+- **Baseline**: TF-IDF on word 1-2 grams and character 3-5 grams, then a class-weighted linear model. It gives probabilities, a top-3 list and the words that pushed a complaint toward its class.
+- **Tuning**: `tune.py` tries 20 settings (logistic regression or a linear SVM with sigmoid probability calibration, word-only or word+char features, five regularisation strengths each). Each is trained on the train window and scored on the validation window. The test window is dropped before tuning starts, and a test checks that no test complaint is ever read. `run.py` then trains the setting with the best validation macro F1.
 - **Metrics**: per-class precision, recall and F1, macro and weighted F1, top-3 accuracy and the confusion matrix. They are computed from the confusion matrix in `evaluate.py` and checked against a matrix worked out by hand.
 
 The small fine-tuned BERT, the issue model, the error analysis and the findings report are planned next. See [docs/ROADMAP.md](docs/ROADMAP.md).
@@ -35,7 +36,9 @@ flowchart LR
     X --> L[labels.py<br/>21 product names to 10 classes]
     L --> C[clean.py<br/>XXXX keep / mask / drop]
     C --> S[split.py<br/>train, val, test by date]
-    S --> B[baseline.py<br/>TF-IDF + logistic regression]
+    S --> TU[tune.py<br/>pick setting on validation]
+    TU --> B[baseline.py<br/>TF-IDF + calibrated linear SVM]
+    S --> B
     B --> E[evaluate.py<br/>per-class P/R/F1, confusion]
     E --> R[(docs/results/*.json)]
     B --> P[predict.py]
@@ -52,40 +55,58 @@ Each module in `src/complaint_sorter/` does one job. `run.py` chains them into o
 Measured on the committed extract (10 classes, at most 60 complaints per class per quarter, so classes are close to balanced). Train window 8,400 complaints, test window 1,190 complaints from 2023-10-01 to 2024-02-07. Produced by:
 
 ```
+python -m complaint_sorter.tune
 python -m complaint_sorter.run
 python -m complaint_sorter.bench
 ```
 
-| metric (test window, TF-IDF + logistic regression) | value |
-|---|---|
-| macro F1 | 0.745 |
-| accuracy | 0.741 |
-| top-3 accuracy | 0.923 |
-| validation window macro F1 | 0.781 |
-| training time | 21.5 s |
-| latency, one complaint at a time, p50 / p95 | 0.96 ms / 2.31 ms |
-| batch throughput | 1,656 complaints/s |
+### Tuning on the validation window
+
+Validation window: 600 complaints from 2023-07-01 to 2023-09-30. Macro F1 for each setting (alpha is the regularisation strength, `C = 1/alpha`):
+
+| classifier | features | alpha values tried | best alpha | val macro F1 at best |
+|---|---|---|---|---|
+| logistic regression | word | 0.0625, 0.125, 0.25, 0.5, 1 | 0.125 | 0.777 |
+| logistic regression | word+char | 0.0625, 0.125, 0.25, 0.5, 1 | 0.0625 | 0.784 |
+| linear SVM, calibrated | word | 0.5, 1, 2, 4, 8 | 0.5 | 0.794 |
+| linear SVM, calibrated | word+char | 0.5, 1, 2, 4, 8 | 2 | **0.800** |
+
+The chosen setting is the calibrated linear SVM on word+char features with alpha 2. The old fixed setting (logistic regression, word+char, alpha 0.25) scored 0.781. With either feature set the best SVM beat the best logistic regression, and adding character n-grams raised the best score of both classifiers. Inside the best row the five alphas are within 0.003 of each other, so the alpha choice there is close to noise on 600 complaints. Logistic regression on word+char tied at alpha 0.0625 and 0.125 to four decimals. Every setting is in [docs/results/tuning.json](docs/results/tuning.json).
+
+### Test window, tuned model
+
+| metric (test window) | tuned: calibrated linear SVM | before tuning: logistic regression, alpha 0.25 |
+|---|---|---|
+| macro F1 | 0.751 | 0.745 |
+| accuracy | 0.749 | 0.741 |
+| top-3 accuracy | 0.920 | 0.923 |
+| validation window macro F1 | 0.800 | 0.781 |
+| training time | 12.6 s | 21.5 s |
+| latency, one complaint at a time, p50 / p95 | 2.16 ms / 3.88 ms | 0.96 ms / 2.31 ms |
+| batch throughput | 1,546 complaints/s | 1,656 complaints/s |
+
+Tuning moved test macro F1 up by 0.006, much less than the 0.019 gain on validation. Part of the validation gain was picking the best of 20 on the same 600 complaints. Top-3 accuracy fell slightly. One complaint takes about twice as long because the calibrated model averages three SVMs, one per calibration fold. That is still a few milliseconds.
 
 Timings are from one run on an Apple arm64 machine (28 CPUs, Python 3.12). They will differ on other hardware.
 
-Per class on the test window:
+Per class on the test window, tuned model:
 
 | class | precision | recall | F1 | support |
 |---|---|---|---|---|
-| credit_reporting | 0.580 | 0.758 | 0.657 | 120 |
-| debt_collection | 0.619 | 0.608 | 0.613 | 120 |
-| credit_card | 0.741 | 0.667 | 0.702 | 120 |
-| prepaid_card | 0.816 | 0.850 | 0.833 | 120 |
-| checking_savings | 0.613 | 0.792 | 0.691 | 120 |
-| mortgage | 0.944 | 0.850 | 0.895 | 120 |
-| student_loan | 0.970 | 0.882 | 0.924 | 110 |
-| vehicle_loan | 0.788 | 0.683 | 0.732 | 120 |
-| personal_loan | 0.700 | 0.700 | 0.700 | 120 |
-| money_transfer | 0.800 | 0.633 | 0.707 | 120 |
+| credit_reporting | 0.577 | 0.750 | 0.652 | 120 |
+| debt_collection | 0.654 | 0.583 | 0.617 | 120 |
+| credit_card | 0.739 | 0.708 | 0.723 | 120 |
+| prepaid_card | 0.841 | 0.883 | 0.862 | 120 |
+| checking_savings | 0.641 | 0.775 | 0.702 | 120 |
+| mortgage | 0.929 | 0.867 | 0.897 | 120 |
+| student_loan | 0.952 | 0.909 | 0.930 | 110 |
+| vehicle_loan | 0.759 | 0.708 | 0.733 | 120 |
+| personal_loan | 0.704 | 0.675 | 0.689 | 120 |
+| money_transfer | 0.794 | 0.642 | 0.710 | 120 |
 
-The two largest confusions in the test window are debt collection complaints predicted as credit reporting (34 of 120) and money transfer complaints predicted as checking or savings (33 of 120). Both make sense: many debt collection complaints are really about a collection showing on a credit report, and many payment app complaints are about money leaving a bank account. A written error analysis on real examples is the next step.
+The two largest confusions in the test window are debt collection complaints predicted as credit reporting (35 of 120) and money transfer complaints predicted as checking or savings (29 of 120). Both make sense: many debt collection complaints are really about a collection showing on a credit report, and many payment app complaints are about money leaving a bank account. A written error analysis on real examples is the next step.
 
-Raw numbers: [docs/results/baseline_product.json](docs/results/baseline_product.json) and [docs/results/bench.json](docs/results/bench.json).
+Raw numbers: [docs/results/tuning.json](docs/results/tuning.json), [docs/results/baseline_product.json](docs/results/baseline_product.json) and [docs/results/bench.json](docs/results/bench.json).
 
 ## How to run
 
@@ -98,7 +119,8 @@ pip install -r requirements.txt
 pip install -e .
 
 pytest -q                                # all tests, offline
-python -m complaint_sorter.run           # train and score the baseline on the committed extract
+python -m complaint_sorter.tune          # try 20 settings on the validation window, about 3 minutes here
+python -m complaint_sorter.run           # train the chosen setting and score it on the test window
 python -m complaint_sorter.bench         # latency and throughput of the saved model
 streamlit run app/streamlit_app.py       # chat page at http://localhost:8501
 ```
