@@ -6,9 +6,11 @@ A consumer-finance operations or compliance analytics team gets thousands of fre
 Target roles: Data analyst, data scientist, machine learning or NLP intern, analytics and operations roles in fintech, banking and compliance
 
 ## Data (real, public)
-- CFPB Consumer Complaint Database, full bulk CSV (zip): https://files.consumerfinance.gov/ccdb/complaints.csv.zip (US government open data, public domain (CFPB))
-- CFPB Consumer Complaint Database search API (no key, used for small date-window pulls): https://www.consumerfinance.gov/data-research/consumer-complaints/search/api/v1/ (US government open data, public domain (CFPB))
+- CFPB Consumer Complaint Database, Feb 2024 export with consumer narratives, via the CC0 mirror https://huggingface.co/datasets/BEE-spoke-data/consumer-finance-complaints (config has-text) (US government open data, public domain (CFPB); mirror licence CC0-1.0)
+- CFPB live bulk CSV, only to check its columns: https://files.consumerfinance.gov/ccdb/complaints.csv.zip (US government open data, public domain (CFPB))
 - google/bert_uncased_L-4_H-256_A-4 small BERT weights (anonymous download, no sign-in): https://huggingface.co/google/bert_uncased_L-4_H-256_A-4 (Apache-2.0)
+
+Change from the first plan (2026-12-19): the live CFPB bulk file and search API no longer include the "Consumer complaint narrative" column (`python -m complaint_sorter.fetch --check-official` shows this), so the project reads the last CFPB export that still had narratives, from a public CC0 mirror. Its newest complaint is from 2024-02-09, so the "newest months" test window is 2023-10-01 to 2024-02-09. The datasets-server filter API on the mirror was tried for small date-window pulls but timed out on large offsets, so the fetch script downloads the three parquet shards instead. See docs/DATA.md.
 
 Project type: analysis-report
 
@@ -16,7 +18,7 @@ Project type: analysis-report
 ml-model-service; UI: chat; stack: Python 3.11, pandas, scikit-learn (TfidfVectorizer, LogisticRegression, LinearSVC, probability calibration), Hugging Face transformers and datasets with PyTorch on CPU (small BERT, 4 layers, 256 hidden), Streamlit chat elements (st.chat_input, st.chat_message), matplotlib, pytest, joblib
 
 ## Modules
-- fetch: downloads the bulk file or pages the search API for a date window, caches it on disk, keeps rows that have a consumer narrative
+- fetch: downloads the parquet shards of the narrative export, caches them on disk, cuts a stratified extract per class and quarter, and can check the live CFPB header
 - clean: normalises text and compares keeping vs masking XXXX redaction tokens as an ablation
 - labels: maps CFPB product names across taxonomy changes to a stable set of classes and keeps issue as a second target within product
 - split: forward-in-time train, validation and test windows with no overlap, plus a random split run only to show how much it inflates scores

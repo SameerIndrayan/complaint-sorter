@@ -1,0 +1,11 @@
+{
+  "source": "https://huggingface.co/datasets/BEE-spoke-data/consumer-finance-complaints (has-text config)",
+  "retrieved": "2026-12-19",
+  "start": "2020-01-01",
+  "end": "2024-02-09",
+  "cap_per_class_quarter": 60,
+  "seed": 7,
+  "max_chars": 4000,
+  "rows_in_window": 1196261,
+  "rows_in_extract": 10190
+}

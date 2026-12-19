@@ -18,6 +18,8 @@ from pathlib import Path
 import pandas as pd
 import requests
 
+from complaint_sorter.labels import add_labels
+
 MIRROR = "BEE-spoke-data/consumer-finance-complaints"  # cc0 mirror, has-text config
 SHARD_URL = "https://huggingface.co/datasets/" + MIRROR + "/resolve/main/has-text/train-{i:05d}-of-00003.parquet"
 N_SHARDS = 3
@@ -80,11 +82,11 @@ def load_window(paths: list[Path], start: str, end: str) -> pd.DataFrame:
     return clean_frame(pd.concat(parts, ignore_index=True))
 
 
-def stratified_sample(df: pd.DataFrame, cap: int, seed: int) -> pd.DataFrame:
-    """take at most cap complaints per raw product per calendar quarter"""
+def stratified_sample(df: pd.DataFrame, cap: int, seed: int, key: str = "product") -> pd.DataFrame:
+    """take at most cap complaints per key value per calendar quarter"""
     quarter = pd.PeriodIndex(df["date_received"], freq="Q").astype(str)  # like 2023Q4
     shuffled = df.assign(_q=quarter).sample(frac=1.0, random_state=seed)  # same seed same rows
-    keep = shuffled.groupby(["product", "_q"]).cumcount() < cap  # first cap rows of each group after the shuffle
+    keep = shuffled.groupby([key, "_q"]).cumcount() < cap  # first cap rows of each group after the shuffle
     picked = shuffled[keep].drop(columns="_q")
     return picked.sort_values(["date_received", "complaint_id"]).reset_index(drop=True)
 
@@ -110,7 +112,7 @@ def main(argv: list[str] | None = None) -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--start", default="2020-01-01")
     ap.add_argument("--end", default="2024-02-09")
-    ap.add_argument("--cap", type=int, default=60, help="max complaints per raw product per quarter")
+    ap.add_argument("--cap", type=int, default=60, help="max complaints per product class per quarter")
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--raw-dir", default="data/raw")
     ap.add_argument("--out", default="data/extract/complaints_sample.csv.gz")
@@ -123,8 +125,8 @@ def main(argv: list[str] | None = None) -> None:
         return
 
     paths = download_shards(Path(args.raw_dir))
-    window = load_window(paths, args.start, args.end)
-    sample = stratified_sample(window, args.cap, args.seed)
+    window = add_labels(load_window(paths, args.start, args.end))  # drops products with no class
+    sample = stratified_sample(window, args.cap, args.seed, key="product_class").drop(columns="product_class")
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     sample.to_csv(out, index=False, compression={"method": "gzip", "mtime": 0})  # mtime 0 keeps the file byte stable
@@ -133,7 +135,7 @@ def main(argv: list[str] | None = None) -> None:
         "retrieved": dt.date.today().isoformat(),
         "start": args.start,
         "end": args.end,
-        "cap_per_product_quarter": args.cap,
+        "cap_per_class_quarter": args.cap,
         "seed": args.seed,
         "max_chars": MAX_CHARS,
         "rows_in_window": int(len(window)),
