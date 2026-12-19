@@ -1,0 +1,228 @@
+{
+  "target": "product_class",
+  "settings": {
+    "classifier": "svm_calibrated",
+    "features": "word+char",
+    "alpha": 2.0
+  },
+  "max_features": 100000,
+  "narratives_with_placeholder": {
+    "train": 0.8483333333333334,
+    "val": 0.7933333333333333,
+    "test": 0.8067226890756303
+  },
+  "modes": {
+    "keep": {
+      "split": {
+        "train": {
+          "rows": 8400,
+          "first": "2020-01-01",
+          "last": "2023-06-30"
+        },
+        "val": {
+          "rows": 600,
+          "first": "2023-07-01",
+          "last": "2023-09-30"
+        },
+        "test": {
+          "rows": 1190,
+          "first": "2023-10-01",
+          "last": "2024-02-07"
+        }
+      },
+      "row_ids": {
+        "train": "ddb1e9d3cfd2865cc7dad39c31318bb020cb147b558586b4bd286b9955e591ca",
+        "val": "c5b88ae409905bdcf799a91a40a4d2fa4fbf4ce11cbf283f3665a5bcceac1c12",
+        "test": "7bf44f15296ecec9fead30d0e3d3f901b79c5303fc04686053269cac93beb6d6"
+      },
+      "empty_texts": {
+        "train": 0,
+        "val": 0,
+        "test": 0
+      },
+      "train_vocab_word": 100000,
+      "val": {
+        "n": 600,
+        "macro_f1": 0.8020920258703074,
+        "accuracy": 0.8016666666666666,
+        "top3_accuracy": 0.9416666666666667,
+        "per_class_f1": {
+          "credit_reporting": 0.7794117647058824,
+          "debt_collection": 0.7818181818181817,
+          "credit_card": 0.7603305785123967,
+          "prepaid_card": 0.8524590163934426,
+          "checking_savings": 0.7131782945736433,
+          "mortgage": 0.8983050847457628,
+          "student_loan": 0.9411764705882353,
+          "vehicle_loan": 0.8376068376068376,
+          "personal_loan": 0.7226890756302521,
+          "money_transfer": 0.7339449541284403
+        }
+      },
+      "test": {
+        "n": 1190,
+        "macro_f1": 0.7526535113658211,
+        "accuracy": 0.7495798319327731,
+        "top3_accuracy": 0.9159663865546218,
+        "per_class_f1": {
+          "credit_reporting": 0.6474820143884893,
+          "debt_collection": 0.6222222222222222,
+          "credit_card": 0.7257383966244726,
+          "prepaid_card": 0.8594377510040162,
+          "checking_savings": 0.696969696969697,
+          "mortgage": 0.9004329004329005,
+          "student_loan": 0.9389671361502346,
+          "vehicle_loan": 0.7336244541484717,
+          "personal_loan": 0.6919831223628692,
+          "money_transfer": 0.7096774193548386
+        }
+      }
+    },
+    "mask": {
+      "split": {
+        "train": {
+          "rows": 8400,
+          "first": "2020-01-01",
+          "last": "2023-06-30"
+        },
+        "val": {
+          "rows": 600,
+          "first": "2023-07-01",
+          "last": "2023-09-30"
+        },
+        "test": {
+          "rows": 1190,
+          "first": "2023-10-01",
+          "last": "2024-02-07"
+        }
+      },
+      "row_ids": {
+        "train": "ddb1e9d3cfd2865cc7dad39c31318bb020cb147b558586b4bd286b9955e591ca",
+        "val": "c5b88ae409905bdcf799a91a40a4d2fa4fbf4ce11cbf283f3665a5bcceac1c12",
+        "test": "7bf44f15296ecec9fead30d0e3d3f901b79c5303fc04686053269cac93beb6d6"
+      },
+      "empty_texts": {
+        "train": 0,
+        "val": 0,
+        "test": 0
+      },
+      "train_vocab_word": 100000,
+      "val": {
+        "n": 600,
+        "macro_f1": 0.8004359356671777,
+        "accuracy": 0.8,
+        "top3_accuracy": 0.9433333333333334,
+        "per_class_f1": {
+          "credit_reporting": 0.7794117647058824,
+          "debt_collection": 0.7787610619469026,
+          "credit_card": 0.7627118644067795,
+          "prepaid_card": 0.8455284552845528,
+          "checking_savings": 0.7022900763358779,
+          "mortgage": 0.8983050847457628,
+          "student_loan": 0.9333333333333333,
+          "vehicle_loan": 0.8448275862068966,
+          "personal_loan": 0.706896551724138,
+          "money_transfer": 0.7522935779816514
+        }
+      },
+      "test": {
+        "n": 1190,
+        "macro_f1": 0.7514575691256983,
+        "accuracy": 0.7487394957983193,
+        "top3_accuracy": 0.9201680672268907,
+        "per_class_f1": {
+          "credit_reporting": 0.6521739130434783,
+          "debt_collection": 0.6167400881057269,
+          "credit_card": 0.723404255319149,
+          "prepaid_card": 0.8617886178861788,
+          "checking_savings": 0.70188679245283,
+          "mortgage": 0.896551724137931,
+          "student_loan": 0.9302325581395349,
+          "vehicle_loan": 0.7327586206896552,
+          "personal_loan": 0.6893617021276596,
+          "money_transfer": 0.7096774193548386
+        }
+      }
+    },
+    "drop": {
+      "split": {
+        "train": {
+          "rows": 8400,
+          "first": "2020-01-01",
+          "last": "2023-06-30"
+        },
+        "val": {
+          "rows": 600,
+          "first": "2023-07-01",
+          "last": "2023-09-30"
+        },
+        "test": {
+          "rows": 1190,
+          "first": "2023-10-01",
+          "last": "2024-02-07"
+        }
+      },
+      "row_ids": {
+        "train": "ddb1e9d3cfd2865cc7dad39c31318bb020cb147b558586b4bd286b9955e591ca",
+        "val": "c5b88ae409905bdcf799a91a40a4d2fa4fbf4ce11cbf283f3665a5bcceac1c12",
+        "test": "7bf44f15296ecec9fead30d0e3d3f901b79c5303fc04686053269cac93beb6d6"
+      },
+      "empty_texts": {
+        "train": 1,
+        "val": 0,
+        "test": 0
+      },
+      "train_vocab_word": 100000,
+      "val": {
+        "n": 600,
+        "macro_f1": 0.794477366501847,
+        "accuracy": 0.7933333333333333,
+        "top3_accuracy": 0.945,
+        "per_class_f1": {
+          "credit_reporting": 0.7714285714285714,
+          "debt_collection": 0.7818181818181817,
+          "credit_card": 0.7394957983193278,
+          "prepaid_card": 0.8524590163934426,
+          "checking_savings": 0.696969696969697,
+          "mortgage": 0.8983050847457628,
+          "student_loan": 0.9310344827586207,
+          "vehicle_loan": 0.8376068376068376,
+          "personal_loan": 0.6949152542372882,
+          "money_transfer": 0.7407407407407408
+        }
+      },
+      "test": {
+        "n": 1190,
+        "macro_f1": 0.7513021480207184,
+        "accuracy": 0.7487394957983193,
+        "top3_accuracy": 0.9176470588235294,
+        "per_class_f1": {
+          "credit_reporting": 0.6571428571428571,
+          "debt_collection": 0.6194690265486726,
+          "credit_card": 0.7043478260869566,
+          "prepaid_card": 0.8594377510040162,
+          "checking_savings": 0.70188679245283,
+          "mortgage": 0.896551724137931,
+          "student_loan": 0.9302325581395349,
+          "vehicle_loan": 0.7327586206896552,
+          "personal_loan": 0.6949152542372882,
+          "money_transfer": 0.7162790697674418
+        }
+      }
+    }
+  },
+  "test_vs_mask": {
+    "keep": {
+      "only_first_right": 7,
+      "only_second_right": 8,
+      "prediction_changed": 24
+    },
+    "drop": {
+      "only_first_right": 6,
+      "only_second_right": 6,
+      "prediction_changed": 14
+    }
+  },
+  "data": "data/extract/complaints_sample.csv.gz",
+  "settings_from": "docs/results/tuning.json"
+}

@@ -19,7 +19,7 @@ Random train/test splits make text models look better than they are, because com
 
 - **Data**: real CFPB complaints with consumer narratives, 2020-01-01 to 2024-02-09. The live CFPB file no longer includes narratives, so the project reads the February 2024 CFPB export from a public CC0 mirror. Details, licence and retrieval date are in [docs/DATA.md](docs/DATA.md).
 - **Labels**: 21 raw CFPB product names, from three generations of the CFPB taxonomy, map to 10 stable classes (`labels.py`). Some old products are split by sub-product, for example prepaid cards inside the old "Credit card or prepaid card".
-- **Cleaning**: the CFPB replaces names and numbers with `XXXX`, dates with `XX/XX/XXXX` and wraps amounts as `{$250.00}`. `clean.py` can keep, mask or drop these placeholders, so their effect can be measured.
+- **Cleaning**: the CFPB replaces names and numbers with `XXXX`, dates with `XX/XX/XXXX` and wraps amounts as `{$250.00}`. `clean.py` can keep, mask or drop these placeholders. `ablation.py` trains the baseline once per mode on the same rows to measure the effect (results below).
 - **Split**: train 2020-01-01 to 2023-06-30, validation 2023-07-01 to 2023-09-30, test 2023-10-01 to 2024-02-09.
 - **Baseline**: TF-IDF on word 1-2 grams and character 3-5 grams, then a class-weighted linear model. It gives probabilities, a top-3 list and the words that pushed a complaint toward its class.
 - **Tuning**: `tune.py` tries 20 settings (logistic regression or a linear SVM with sigmoid probability calibration, word-only or word+char features, five regularisation strengths each). Each is trained on the train window and scored on the validation window. The test window is dropped before tuning starts, and a test checks that no test complaint is ever read. `run.py` then trains the setting with the best validation macro F1.
@@ -36,6 +36,7 @@ flowchart LR
     X --> L[labels.py<br/>21 product names to 10 classes]
     L --> C[clean.py<br/>XXXX keep / mask / drop]
     C --> S[split.py<br/>train, val, test by date]
+    S --> AB[ablation.py<br/>keep vs mask vs drop]
     S --> TU[tune.py<br/>pick setting on validation]
     TU --> B[baseline.py<br/>TF-IDF + calibrated linear SVM]
     S --> B
@@ -58,6 +59,7 @@ Measured on the committed extract (10 classes, at most 60 complaints per class p
 python -m complaint_sorter.tune
 python -m complaint_sorter.run
 python -m complaint_sorter.bench
+python -m complaint_sorter.ablation
 ```
 
 ### Tuning on the validation window
@@ -106,7 +108,36 @@ Per class on the test window, tuned model:
 
 The two largest confusions in the test window are debt collection complaints predicted as credit reporting (35 of 120) and money transfer complaints predicted as checking or savings (29 of 120). Both make sense: many debt collection complaints are really about a collection showing on a credit report, and many payment app complaints are about money leaving a bank account. A written error analysis on real examples is the next step.
 
-Raw numbers: [docs/results/tuning.json](docs/results/tuning.json), [docs/results/baseline_product.json](docs/results/baseline_product.json) and [docs/results/bench.json](docs/results/bench.json).
+### Redaction ablation: keep vs mask vs drop
+
+`python -m complaint_sorter.ablation` trains the tuned setting (calibrated linear SVM, word+char, alpha 2) three times, once per redaction mode, and scores each on the validation and test windows. Only the text cleaning changes. The split is by date, so every mode sees the same complaints, and a test checks that the sorted complaint ids of each window hash to the same value in all three runs.
+
+Placeholders are common: 84.8 percent of train narratives, 79.3 percent of validation and 80.7 percent of test contain at least one `XX` placeholder.
+
+| mode | val macro F1 | test macro F1 | test accuracy | test top-3 accuracy |
+|---|---|---|---|---|
+| keep (`XXXX` left as a word) | 0.802 | 0.753 | 0.750 | 0.916 |
+| mask (`_redacted_`, `_date_`, `_amount_`, the default) | 0.800 | 0.751 | 0.749 | 0.920 |
+| drop (placeholders removed) | 0.795 | 0.751 | 0.749 | 0.918 |
+
+Per-class F1 on the test window:
+
+| class | keep | mask | drop |
+|---|---|---|---|
+| credit_reporting | 0.647 | 0.652 | 0.657 |
+| debt_collection | 0.622 | 0.617 | 0.619 |
+| credit_card | 0.726 | 0.723 | 0.704 |
+| prepaid_card | 0.859 | 0.862 | 0.859 |
+| checking_savings | 0.697 | 0.702 | 0.702 |
+| mortgage | 0.900 | 0.897 | 0.897 |
+| student_loan | 0.939 | 0.930 | 0.930 |
+| vehicle_loan | 0.734 | 0.733 | 0.733 |
+| personal_loan | 0.692 | 0.689 | 0.695 |
+| money_transfer | 0.710 | 0.710 | 0.716 |
+
+The three modes are within 0.0014 test macro F1 of each other, so on this extract the redaction mode makes no real difference. A paired count on the 1,190 test complaints says the same: against mask, keep changes 24 predictions, gets 8 right that mask got wrong and 7 wrong that mask got right; drop changes 14 predictions, 6 each way. A likely reason: placeholders are in 76 to 90 percent of the complaints of every class in the extract, so a placeholder token gets a low IDF weight and says little about the class, whatever it is called. Mask stays the default. The tuned setting was picked with mask, which if anything favours mask, and it still did not come out ahead. One training narrative is empty after drop because it was only placeholders. All numbers are in [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json).
+
+Raw numbers: [docs/results/tuning.json](docs/results/tuning.json), [docs/results/baseline_product.json](docs/results/baseline_product.json), [docs/results/bench.json](docs/results/bench.json) and [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json).
 
 ## How to run
 
@@ -122,6 +153,7 @@ pytest -q                                # all tests, offline
 python -m complaint_sorter.tune          # try 20 settings on the validation window, about 3 minutes here
 python -m complaint_sorter.run           # train the chosen setting and score it on the test window
 python -m complaint_sorter.bench         # latency and throughput of the saved model
+python -m complaint_sorter.ablation      # keep vs mask vs drop on the same rows, about 1 minute here
 streamlit run app/streamlit_app.py       # chat page at http://localhost:8501
 ```
 

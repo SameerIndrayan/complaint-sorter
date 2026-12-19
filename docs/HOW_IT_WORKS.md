@@ -35,7 +35,9 @@ About 80 percent of the narratives in the extract contain `XXXX`. `clean_text` h
 - **mask**: replace them with `_redacted_`, `_date_` and `_amount_`. The model can still learn that "an amount was mentioned".
 - **drop**: delete them.
 
-The default is mask. Comparing the three modes is on the roadmap.
+The default is mask. `ablation.py` checks whether the choice matters. It trains the tuned model three times, once per mode, on exactly the same complaints (the split is by date, not by text, and a test compares a hash of the complaint ids in each window across the three runs). Only the cleaning differs.
+
+On this extract it does not matter: test macro F1 is 0.753 for keep, 0.751 for mask and 0.751 for drop. Comparing the predictions complaint by complaint, keep fixes 8 of mask's mistakes but makes 7 new ones, out of 1,190. That is noise. Placeholders are in 76 to 90 percent of the complaints of every class, so in TF-IDF terms the placeholder token is a near-universal word with a low IDF and no class signal, whichever spelling it has. Mask stays the default, since neither other mode beat it.
 
 ## 4. Splitting by time (`split.py`)
 
