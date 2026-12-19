@@ -69,7 +69,7 @@ def map_product(product: str, sub_product: str | None = None) -> str | None:
     if product not in PRODUCT_MAP:
         raise KeyError(f"unknown cfpb product: {product!r}")
     cls = PRODUCT_MAP[product]
-    sub = (sub_product or "").strip().lower()  # sub-product can be missing
+    sub = sub_product.strip().lower() if isinstance(sub_product, str) else ""  # missing comes as none or nan
     if product == "Credit card or prepaid card" and ("prepaid" in sub or sub in _PREPAID_SUBS):
         return "prepaid_card"  # prepaid rows go to their own class
     if product == "Consumer Loan" and sub.startswith("vehicle"):

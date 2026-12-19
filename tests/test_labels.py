@@ -67,3 +67,9 @@ def test_add_labels_drops_unmapped_rows():
     )
     out = add_labels(df)
     assert out["product_class"].tolist() == ["debt_collection", "vehicle_loan"]
+
+
+def test_nan_sub_product_is_treated_as_missing():
+    # pandas gives nan, not none, for an empty sub-product cell
+    assert map_product("Consumer Loan", float("nan")) == "personal_loan"
+    assert map_product("Credit card or prepaid card", float("nan")) == "credit_card"
