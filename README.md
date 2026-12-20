@@ -39,47 +39,65 @@ What comes next is in [docs/ROADMAP.md](docs/ROADMAP.md).
 ## Architecture
 
 ```mermaid
-flowchart LR
-    M[(CFPB Feb 2024 export<br/>CC0 parquet mirror)] --> F[fetch.py<br/>download, stratified extract]
-    F --> X[(data/extract<br/>10,190 complaints)]
-    X --> L[labels.py<br/>21 product names to 10 classes<br/>236 issue names to 72 issues]
-    L --> C[clean.py<br/>XXXX keep / mask / drop]
-    L --> IS[issues.py<br/>issue table coverage and drift]
-    C --> S[split.py<br/>train, val, test by date]
-    S --> AB[ablation.py<br/>keep vs mask vs drop]
-    S --> SG[splitgap.py<br/>time vs random split]
-    S --> TU[tune.py<br/>pick setting on validation]
-    TU --> B[baseline.py<br/>TF-IDF + calibrated linear SVM]
-    S --> B
-    B --> E[evaluate.py<br/>per-class P/R/F1, confusion]
-    E --> R[(docs/results/*.json)]
-    S --> IM[issue_model.py<br/>one issue model per product]
-    B --> IM
-    IM --> R
-    IM --> P
-    B --> P[predict.py]
+flowchart TB
+    subgraph prep [data and labels]
+        M[(CFPB Feb 2024 export<br/>CC0 parquet mirror)] --> F[fetch.py<br/>download, stratified extract]
+        F --> X[(data/extract<br/>10,190 complaints)]
+        X --> L[labels.py<br/>21 product names to 10 classes<br/>236 issue names to 72 issues]
+        L --> IS[issues.py<br/>issue table coverage and drift]
+        L --> C[clean.py<br/>XXXX keep / mask / drop]
+        C --> S[split.py<br/>train, val, test by date]
+    end
+    subgraph train [training]
+        TU[tune.py<br/>pick setting on validation] --> RUN[run.py<br/>end-to-end run, --full for the whole export]
+        RUN --> B[baseline.py<br/>TF-IDF + calibrated linear SVM]
+        RUN --> IM[issue_model.py<br/>one issue model per product]
+        T[transformer.py<br/>small BERT fine-tuned on CPU]
+    end
+    S --> TU
+    S --> RUN
+    S --> T
+    E[evaluate.py<br/>P/R/F1, confusion, bootstrap, ECE] --> RUN
+    E --> T
+    B --> SM[(artifacts<br/>saved models)]
+    IM --> SM
+    T --> SM
+    subgraph measure [measuring the saved models]
+        K[bench.py<br/>latency, throughput, train time]
+        BS[bootstrap.py<br/>paired 95% interval on macro F1 gap]
+        CA[calibration.py<br/>ECE and reliability curves]
+        ER[errors.py<br/>rule tags, hand-labelled sample]
+    end
+    SM --> measure
+    E --> BS
+    E --> CA
+    HL[(error_sample.csv<br/>100 hand labels)] --> ER
+    subgraph checks [same baseline, one thing changed]
+        AB[ablation.py<br/>keep vs mask vs drop]
+        SG[splitgap.py<br/>time vs random split]
+    end
+    RUN --> checks
+    RUN --> R[(docs/results/*.json)]
+    T --> R
+    IS --> R
+    measure --> R
+    checks --> R
+    subgraph reporting [report and figures]
+        CF[confusion_figure.py<br/>row-normalised matrix per model]
+        RP[report.py<br/>renders docs/FINDINGS.md]
+    end
+    R --> CF
+    R --> RP
+    HL --> RP
+    CF --> FG[(docs/figures)]
+    CA --> FG
+    SM --> P[predict.py<br/>clean, top 3 product and issue]
     P --> A[app/streamlit_app.py<br/>chat page]
-    B --> K[bench.py<br/>latency, throughput, train time]
-    S --> T[transformer.py<br/>small BERT on CPU]
-    T --> E
-    T --> P
-    T --> K
-    B --> BS[bootstrap.py<br/>paired 95% interval on macro F1 gap]
-    T --> BS
-    BS --> R
-    B --> CA[calibration.py<br/>ECE and reliability curves]
-    T --> CA
-    CA --> R
-    CA --> FG[(docs/figures)]
-    R --> CF[confusion_figure.py<br/>row-normalised matrix per model]
-    CF --> FG
-    B --> ER[errors.py<br/>rule tags, hand-labelled sample]
-    T --> ER
-    ER --> R
-    R --> RP[report.py<br/>docs/FINDINGS.md]
+    CP[capture.py<br/>Playwright drives the page] --> A
+    CP --> IMG[(docs/screenshot_chat.png<br/>docs/chat.gif)]
 ```
 
-Each module in `src/complaint_sorter/` does one job. `run.py` chains them into one end-to-end run.
+Each module in `src/complaint_sorter/` does one job and has a box above and a section in [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md). `run.py` chains the data steps, the TF-IDF product model and the issue models into one end-to-end run. `transformer.py` uses the same split and metrics on its own, because it takes minutes and a download. Every script that measures a model loads the saved one from `artifacts/` instead of retraining it, except `ablation.py` and `splitgap.py`, which retrain the baseline on purpose with one thing changed.
 
 ## Results
 
