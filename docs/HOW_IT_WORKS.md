@@ -1,6 +1,6 @@
 # How it works
 
-This walks through the project in the order the data flows. It assumes you know basic Python and pandas and have seen a classifier before. Nothing more.
+This walks through the project in the order the data flows. It assumes you know basic Python and pandas and have seen a classifier before. Nothing more. If you want to see the numbers of sections 3 to 8 on one small complaint first, read [WORKED_EXAMPLE.md](WORKED_EXAMPLE.md), where every value can be redone with a calculator.
 
 ## 1. The data (`fetch.py`)
 
@@ -405,6 +405,12 @@ Now each table sits between two HTML comments that GitHub does not show:
 A few rules are in the code rather than in someone's head: the better model is in bold only when the two numbers print differently, lower is better for times, a tie in the tuning grid keeps the smaller alpha, and the swaps table reads each swap off both models' confusion matrices so a swap that is only in one model's top 5 still gets a count for the other.
 
 `python -m complaint_sorter.readme_tables --check` renders the tables and fails if the README differs, and CI runs it next to the FINDINGS check. The tests fill a small fixture README from hand-made results for two classes, for example a TF-IDF confusion matrix of [[3, 1], [2, 4]] must give checking_savings a precision of 3/5 and a recall of 3/4, and they check that a changed json or a hand edit inside a block makes `--check` fail.
+
+### The worked example (`worked_example.py`)
+
+[WORKED_EXAMPLE.md](WORKED_EXAMPLE.md) is the method at a size you can check by hand. `worked_example.py` trains the real `TfidfBaseline` on nine short complaints written for the page (three classes, three each), word block only and plain logistic regression, and routes one redacted complaint. It prints every step: the cleaned text, which tokens the vocabulary drops and why, the IDF from `ln((1 + n) / (1 + df)) + 1`, the TF-IDF values, one score per class as a sum of value x weight, the softmax that turns the scores into the probabilities `predict_proba` returns, and the `top_terms` list. Then it scores six test complaints with `evaluate.summarize` and works out precision, recall and macro F1 from the confusion matrix.
+
+Like the report, the page is generated, never typed, and `--check` fails if it is stale. Two choices keep it checkable. The char block and the calibrated SVM are left out, because hundreds of char n-grams and three averaged sigmoid fits cannot be redone on paper. And the learned weights are printed to three decimals, so the page also says how far the sums from those rounded weights land from the real scores (under 0.002). `tests/test_worked_example.py` checks the IDF, the length, the softmax and the metrics against values worked out on paper.
 
 ## 16. The app (`predict.py`, `app/streamlit_app.py`)
 

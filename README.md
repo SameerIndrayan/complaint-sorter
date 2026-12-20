@@ -90,6 +90,7 @@ flowchart TB
         FE[findings_errors.py<br/>errors part of FINDINGS, quotes]
         RT[readme_tables.py<br/>README tables between markers]
         MD[markdown.py<br/>number and table formatting]
+        WE[worked_example.py<br/>toy example in docs/WORKED_EXAMPLE.md]
     end
     R --> CF
     R --> RP
@@ -98,6 +99,9 @@ flowchart TB
     FE --> RP
     MD --> RP
     MD --> RT
+    MD --> WE
+    B --> WE
+    E --> WE
     CF --> FG[(docs/figures)]
     CA --> FG
     SM --> P[predict.py<br/>clean, top 3 product and issue]
@@ -107,6 +111,8 @@ flowchart TB
 ```
 
 Each module in `src/complaint_sorter/` does one job and has a box above and a section in [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md). `run.py` chains the data steps, the TF-IDF product model and the issue models into one end-to-end run. `transformer.py` uses the same split and metrics on its own, because it takes minutes and a download. Every script that measures a model loads the saved one from `artifacts/` instead of retraining it, except `ablation.py` and `splitgap.py`, which retrain the baseline on purpose with one thing changed.
+
+To see the method on a scale you can check with a calculator, [docs/WORKED_EXAMPLE.md](docs/WORKED_EXAMPLE.md) follows one complaint through the same cleaning, TF-IDF and linear model code trained on nine short complaints: the IDF of each term, the TF-IDF values, the class scores, the softmax probabilities, the terms the chat page shows, and precision, recall and macro F1 on six test complaints. `python -m complaint_sorter.worked_example` writes it, and CI fails if it no longer matches the code.
 
 ## Results
 

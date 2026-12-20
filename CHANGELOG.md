@@ -6,6 +6,8 @@ All notable changes to this project are written down here. The format follows [K
 
 ### Added
 
+- Worked example you can check by hand: [docs/WORKED_EXAMPLE.md](docs/WORKED_EXAMPLE.md) follows one redacted complaint through the project's cleaning, TF-IDF and logistic regression code trained on nine short complaints, with every IDF, TF-IDF value, class score, softmax probability and top term printed, then precision, recall and macro F1 on six test complaints (4 of 6 right, macro F1 0.667). `python -m complaint_sorter.worked_example` writes it, `--check` runs in CI, and the README links it. ([#46])
+
 - Refactor the most tangled module ([#45]).
 
 - Refuse complaints with no real words: the chat page and `predict.route` used to answer text like `XXXX/XXXX` or `XX/XX/XXXX.`, because dropping the placeholders left a `/` or `.` that passed the empty check, and the TF-IDF model called `XXXX/XXXX` credit reporting at 0.578 from the placeholder token alone. Text now needs at least two letters or digits in a row once the placeholders are dropped. ([#44])
