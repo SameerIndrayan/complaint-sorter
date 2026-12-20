@@ -49,3 +49,6 @@ jobs:
 
       - name: readme tables match the committed results
         run: python -m complaint_sorter.readme_tables --check  # fails if a readme results table was typed by hand or not rerun
+
+      - name: worked example matches the code
+        run: python -m complaint_sorter.worked_example --check  # fails if docs/WORKED_EXAMPLE.md was typed into or the toy model changed
