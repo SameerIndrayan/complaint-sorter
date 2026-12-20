@@ -94,7 +94,7 @@ class TfidfBaseline:
         contrib = x.data * coef[x.indices]
         names = word_vec.get_feature_names_out()
         pairs = [(str(names[j]), float(c)) for j, c in zip(x.indices, contrib)]
-        pairs.sort(key=lambda p: (-round(p[1], 10), p[0]))  # ties go by term name, argsort quicksort is not stable so ties came out in a different order on linux and mac
+        pairs.sort(key=lambda p: (-round(p[1], 6), p[0]))  # ties go by term name, 6 places so last bit solver noise between linux and mac still counts as a tie
         return [(t, c) for t, c in pairs[:n] if c > 0]
 
     def save(self, path: str | Path) -> None:
