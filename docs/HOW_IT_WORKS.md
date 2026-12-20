@@ -379,6 +379,10 @@ The test renders the report from a 3-class fixture whose numbers can be checked 
 
 Writing the quotes turned up one wrong hand label. The note on complaint 8012801 had been copied from another complaint (7743307, a RefiJet car loan refinance). Its real text is about Cash App freezing a paycheck that was deposited into the app, filed as checking. That fits both the true and the predicted queue, so the label moved from third product to both products.
 
+### Shared formatting (`markdown.py`)
+
+FINDINGS.md and the README tables print the same numbers, so both use one set of small helpers: `f3` gives three decimals (2/3 prints as 0.667), `pct` gives a percent, `signed` puts a plus sign on a gap (+0.008), and `table` builds a markdown table. `shorten` and `md_escape` prepare the quoted complaints. Before, `readme_tables.py` imported these from `report.py`. Now neither script depends on the other, and a test checks that both use the same functions, so they always round the same way.
+
 ### The README tables (`readme_tables.py`)
 
 The README has its own results tables, shorter than FINDINGS.md. They used to be typed in by hand after each run, and two numbers had drifted: the lowest random split macro F1 was written 0.784 when the json says 0.7845 (0.785 rounded), and the validation score of the drop mode was written 0.795 when the json says 0.7945 (0.794). Small, but a typed number can always be wrong.

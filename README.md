@@ -88,11 +88,14 @@ flowchart TB
         CF[confusion_figure.py<br/>row-normalised matrix per model]
         RP[report.py<br/>renders docs/FINDINGS.md]
         RT[readme_tables.py<br/>README tables between markers]
+        MD[markdown.py<br/>number and table formatting]
     end
     R --> CF
     R --> RP
     R --> RT
     HL --> RP
+    MD --> RP
+    MD --> RT
     CF --> FG[(docs/figures)]
     CA --> FG
     SM --> P[predict.py<br/>clean, top 3 product and issue]
