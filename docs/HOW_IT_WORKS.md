@@ -2,11 +2,22 @@
 
 This walks through the project in the order the data flows. It assumes you know basic Python and pandas and have seen a classifier before. Nothing more.
 
-## 1. The data
+## 1. The data (`fetch.py`)
 
 The CFPB (Consumer Financial Protection Bureau) publishes complaints people send about banks, lenders, debt collectors and similar companies. Each complaint has a date, a **product** and an **issue**, both picked by the consumer from drop-down lists. If the consumer agreed, it also has their own text, the **narrative**.
 
 The live CFPB download no longer has the narrative column, so we use the last export that did (February 2024) from a public mirror. `fetch.py` downloads it and keeps a small sample in `data/extract/`. See [DATA.md](DATA.md) for the source and why.
+
+What `python -m complaint_sorter.fetch` does, step by step:
+
+1. Downloads the three parquet shards of the mirror (about 906 MB) into `data/raw/`, which git ignores.
+2. Keeps complaints received from 2020-01-01 to 2024-02-09.
+3. Gives each one a product class with `labels.py` (section 2) and drops the rows with no class.
+4. Takes at most 60 complaints per class per calendar quarter, with a fixed seed. This is a stratified sample: every class and every quarter gets its own cap, so no class swamps the others and the newest months are not thinner than the old ones.
+5. Cuts each narrative to its first 4,000 characters, so the committed file stays small.
+6. Writes `data/extract/complaints_sample.csv.gz`, 10,190 complaints.
+
+`--check-official` reads only the first 64 KB of the live CFPB zip file and prints the column names, which is how we know the narrative column is gone.
 
 ## 2. Labels that survive renames (`labels.py`)
 
@@ -35,6 +46,8 @@ So `labels.py` has a second table, `ISSUE_MAP`. It is keyed by the product class
 - **Credit report issues filed under another product** (for example "Incorrect information on your report" under a car loan) go to one `credit_report` issue for that product.
 - **Stray names** that belong to a different product and show up a handful of times (for example "Closing on a mortgage" under credit reporting, 2 complaints) are dropped.
 
+### Checking the issue table (`issues.py`)
+
 `python -m complaint_sorter.issues` checks the table on the extract. None of the 10,190 extract complaints hits a dropped name. In the test window, 6.4 percent of complaints (76 of 1,190) have an issue name that the train window never had for that product. After mapping, 0.2 percent (2 complaints) have a stable issue the train window never had: personal loan advertising and disclosure issues, which were added to that product in 2023 and have no older version. With `--raw-dir data/raw` it also runs on all 1,686,176 complaints in the downloaded export, where 10,233 complaints (0.6 percent) hit a dropped name. 10,193 of those are from before April 2017.
 
 ## 3. Cleaning and the XXXX placeholders (`clean.py`)
@@ -53,6 +66,8 @@ About 80 percent of the narratives in the extract contain `XXXX`. `clean_text` h
 - **mask**: replace them with `_redacted_`, `_date_` and `_amount_`. The model can still learn that "an amount was mentioned".
 - **drop**: delete them.
 
+### Does the choice matter? (`ablation.py`)
+
 The default is mask. `ablation.py` checks whether the choice matters. It trains the tuned model three times, once per mode, on exactly the same complaints (the split is by date, not by text, and a test compares a hash of the complaint ids in each window across the three runs). Only the cleaning differs.
 
 On this extract it does not matter: test macro F1 is 0.753 for keep, 0.751 for mask and 0.751 for drop. Comparing the predictions complaint by complaint, keep fixes 8 of mask's mistakes but makes 7 new ones, out of 1,190. That is noise. Placeholders are in 76 to 90 percent of the complaints of every class, so in TF-IDF terms the placeholder token is a near-universal word with a low IDF and no class signal, whichever spelling it has. Mask stays the default, since neither other mode beat it.
@@ -69,7 +84,9 @@ A random split puts complaints from the same week into both train and test. They
 
 The test checks that the last training date is before the first test date and that no complaint id is in two windows.
 
-**How much does this matter? (`splitgap.py`)** Instead of just saying a random split flatters the model, we measure it. `splitgap.py` takes the same 10,190 complaints, shuffles them, and deals them into train, validation and test windows of exactly the same sizes (8,400, 600, 1,190). The split is stratified, meaning each window gets the same class mix as the whole pool. Then it trains the same model with the same settings and scores the random test window. It does this 5 times with different random seeds, so we can see how much the number moves by luck alone.
+### How much does the time split matter? (`splitgap.py`)
+
+Instead of just saying a random split flatters the model, we measure it. `splitgap.py` takes the same 10,190 complaints, shuffles them, and deals them into train, validation and test windows of exactly the same sizes (8,400, 600, 1,190). The split is stratified, meaning each window gets the same class mix as the whole pool. Then it trains the same model with the same settings and scores the random test window. It does this 5 times with different random seeds, so we can see how much the number moves by luck alone.
 
 | | test macro F1 |
 |---|---|
@@ -154,7 +171,9 @@ Class a: precision 3/4 = 0.75, recall 3/5 = 0.60, F1 = 0.667. Class c: precision
 - **weighted F1** weights each class by how many complaints it has.
 - **top-3 accuracy** counts a complaint as right if the true class is in the model's top three. That matters for routing, because a reviewer could pick from three suggestions.
 
-**Drawing the matrix (`confusion_figure.py`).** Raw counts are hard to compare when classes have different sizes (student loan has 110 test complaints, the others 120). So the figure divides each row by its total. On the 12-complaint example above:
+### Drawing the matrix (`confusion_figure.py`)
+
+Raw counts are hard to compare when classes have different sizes (student loan has 110 test complaints, the others 120). So the figure divides each row by its total. On the 12-complaint example above:
 
 ```
             predicted a     b     c
@@ -324,6 +343,24 @@ A rule that tags many errors is not automatically a cause. If 40 percent of erro
 
 It is used instead of p ± 1.96 × sqrt(p(1 − p)/n) because that simpler one gives a zero width interval at 0 of 100 and can go below 0 for small shares. With 100 labels every share is uncertain by about ±8 points, which is why the groups are reported as rough sizes.
 
+### The error groups
+
+Each sampled error goes in exactly one group, and the note column in the csv says why. The first four are **label problems**: the model's answer is defensible and the consumer's form choice is the odd one out. The last three are about the text or the model.
+
+| group | what it means | count of 100 | 95% Wilson interval | median confidence | BERT right |
+|---|---|---|---|---|---|
+| filed elsewhere | the text is mainly about the predicted product, the consumer picked another one on the form | 22 | 15.0 to 31.1 | 0.66 | 2 |
+| both products | the text is about the true and the predicted product, either queue is defensible | 21 | 14.2 to 30.0 | 0.58 | 6 |
+| third product | the text is mainly about a product that is neither the true nor the predicted one | 6 | 2.8 to 12.5 | 0.55 | 0 |
+| shared issue | a credit report issue filed under a lender product, so the text reads like credit reporting | 4 | 1.6 to 9.8 | 0.80 | 0 |
+| vague | too short or too general to name a product, or a legal template letter | 21 | 14.2 to 30.0 | 0.35 | 3 |
+| redaction | the word that names the product, app or card is `XXXX` | 7 | 3.4 to 13.7 | 0.43 | 1 |
+| model miss | the product is clear from the text, sometimes only from a lender's name, and the model still got it wrong | 19 | 12.5 to 27.8 | 0.41 | 11 |
+
+"Median confidence" is the TF-IDF model's top probability on those wrong answers, and "BERT right" counts how many of the group the small BERT gets right. All three columns come from `docs/results/errors.json`, and a test checks this table against it.
+
+Two things to read off it. First, the label problem groups are wrong with fairly high confidence (median 0.55 to 0.80), while vague, redaction and model miss are wrong with low confidence (0.35 to 0.43). In the sample, 34 of the 47 text or model errors are under 0.5 confidence, against 15 of the 53 label problems. So a rule like "send anything under 0.5 to a person" would catch most of the errors a person could fix, and fewer of the ones where the form choice itself is the problem. Second, BERT fixes 11 of the 19 model misses but only 12 of the 81 others, so the two models mostly disagree where the text is clear, and agree where the label is the problem.
+
 **What it found.** About half of the sampled errors (53 of 100) are label problems, where the text fits the predicted queue as well or better than the one the consumer picked. All 11 sampled debt collection complaints called credit reporting are credit bureau dispute letters filed under debt collection. 19 are clear model misses, and BERT gets 11 of those right but only 12 of the other 81. Only 1 of the 7 complaints where the key word is redacted crosses the heavy redaction threshold: what matters is which word is hidden, not how many.
 
 **Limits.** One person labelled each complaint once. Two of the groups, both products and filed elsewhere, blur into each other, so the note column says why each label was picked.
@@ -353,9 +390,24 @@ Writing the quotes turned up one wrong hand label. The note on complaint 8012801
 
 Each answer keeps the name of the model that made it, because the chat history can hold answers from both after the picker is switched.
 
-**The screenshot and GIF (`capture.py`).** The images in the README are taken from the real page by a script, so they can be retaken whenever the models change. It starts Streamlit in the background, waits until its health address answers, and drives a headless Chromium browser with Playwright the way a person would: click the model, type the complaint, press Enter, wait until the "Product from ..." caption shows up. A screenshot after every few typed words becomes one GIF frame, and Pillow joins the frames into a looping GIF with a longer pause on each answer. The complaint has to come from the test window, because a complaint the model trained on would make the answer look better than it is.
+### The screenshot and GIF (`capture.py`)
 
-## 17. The full data run (`run.py --full`)
+The images in the README are taken from the real page by a script, so they can be retaken whenever the models change. It starts Streamlit in the background, waits until its health address answers, and drives a headless Chromium browser with Playwright the way a person would: click the model, type the complaint, press Enter, wait until the "Product from ..." caption shows up. A screenshot after every few typed words becomes one GIF frame, and Pillow joins the frames into a looping GIF with a longer pause on each answer. The complaint has to come from the test window, because a complaint the model trained on would make the answer look better than it is.
+
+## 17. The end-to-end run (`run.py`)
+
+`python -m complaint_sorter.run` is the one command that goes from the committed extract to a trained model and its scores. In order it:
+
+1. reads the winning setting from `docs/results/tuning.json` (section 7), unless a flag such as `--alpha` overrides it
+2. loads the extract and adds the product and issue labels (section 2)
+3. cleans the narratives in mask mode (section 3) and splits them by date (section 4)
+4. trains the TF-IDF product model on the train window (sections 5 to 7) and scores validation and test (section 8)
+5. trains one issue model per product and scores the issue with the true and with the predicted product (section 9)
+6. saves both models to `artifacts/` and their scores to `docs/results/baseline_product.json` and `docs/results/issue_model.json`
+
+Everything after that (benchmark, bootstrap, calibration, errors, figures, report, app) loads the saved model instead of training again, so the numbers in every file belong to the same model. `transformer.py` is not part of this run, because it takes minutes and a download. It uses the same `load_extract`, cleaning, split and metrics, so its scores are comparable. CI runs `run.py` on every push, then the other scripts on its output, but writes to `/tmp` so the committed results stay as they are.
+
+### The full data run (`run.py --full`)
 
 The extract takes at most 60 complaints per class per quarter, so all 10 classes are about the same size. That makes per-class scores easy to compare, but it is not what a routing desk sees. In the real test window 69.3 percent of complaints are credit reporting and only 0.7 percent are prepaid card.
 
