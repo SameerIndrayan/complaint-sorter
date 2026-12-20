@@ -4,6 +4,10 @@ All notable changes to this project are written down here. The format follows [K
 
 ## [Unreleased]
 
+### Added
+
+- Release v1.0.0 ([#40]).
+
 ## [1.0.0] - 2026-12-20
 
 The design is complete: both product models, the issue model, the bootstrap, calibration, error analysis, the generated report and the chat page. Release notes are in [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md).
