@@ -4,10 +4,6 @@ All notable changes to this project are written down here. The format follows [K
 
 ## [Unreleased]
 
-### Added
-
-- Release v1.0.0 ([#40]).
-
 ## [1.0.0] - 2026-12-20
 
 The design is complete: both product models, the issue model, the bootstrap, calibration, error analysis, the generated report and the chat page. Release notes are in [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md).
@@ -31,7 +27,7 @@ The design is complete: both product models, the issue model, the bootstrap, cal
 - README results tables are generated, not typed: `python -m complaint_sorter.readme_tables` writes the 22 tables in the README results section from docs/results between marker comments, `--check` fails if one differs and CI runs it, and the README has a CI status badge. Rendering fixed two hand-typed numbers (lowest random split macro F1 0.785, not 0.784, and drop mode validation macro F1 0.794, not 0.795). The old fixed setting's benchmark is kept as docs/results/pre_tuning_bench.json for the before-tuning column. ([#37])
 - Version headings in CHANGELOG.md: the foundation is now listed under a dated 0.1.0 heading below Unreleased, each heading links to its code on GitHub, and a test fails if the newest version differs from pyproject.toml or `complaint_sorter.__version__`. ([#38])
 - What I learned and Next steps in the README: what the TF-IDF vs small BERT comparison, the random split gap and the taxonomy drift showed, and what would come next, such as rerunning the time split on newer months if the CFPB publishes narratives again. A test fails if a number in either section is not in docs/results. ([#39])
-- Release 1.0.0: the version in pyproject.toml and `complaint_sorter.__version__` is 1.0.0, and run, bench (20 threads and 1 thread) and report were rerun on the release code. Every score came out the same, only the timings moved: the TF-IDF SVM now trains in 13.1 s against 378 s for BERT and takes 2.08 ms per complaint against 8.06 ms, and the README, HOW_IT_WORKS and roadmap quote the new numbers. Release notes in docs/releases/v1.0.0.md.
+- Release 1.0.0: the version in pyproject.toml and `complaint_sorter.__version__` is 1.0.0, and run, bench (20 threads and 1 thread) and report were rerun on the release code. Every score came out the same, only the timings moved: the TF-IDF SVM now trains in 13.1 s against 378 s for BERT and takes 2.08 ms per complaint against 8.06 ms, and the README, HOW_IT_WORKS and roadmap quote the new numbers. Release notes in docs/releases/v1.0.0.md. ([#40])
 
 ## [0.1.0] - 2026-12-19
 
