@@ -1,0 +1,416 @@
+{
+  "model": "tfidf_logreg_per_product",
+  "target": "issue_class within product_class",
+  "redaction_mode": "mask",
+  "selection": "setting picked on the extract val window, from docs/results/issue_model.json",
+  "grid": [
+    {
+      "alpha": 0.015625,
+      "class_weight": "balanced",
+      "val_top1_accuracy": 0.7094265526677902,
+      "val_top3_accuracy": 0.9684287017424512,
+      "train_seconds": 1185.5387307089986
+    }
+  ],
+  "chosen": {
+    "alpha": 0.015625,
+    "class_weight": "balanced",
+    "features": "word+char",
+    "max_features": 100000
+  },
+  "train_rows": 299990,
+  "issues_per_product": {
+    "checking_savings": 6,
+    "credit_card": 10,
+    "credit_reporting": 6,
+    "debt_collection": 6,
+    "money_transfer": 10,
+    "mortgage": 5,
+    "personal_loan": 13,
+    "prepaid_card": 6,
+    "student_loan": 4,
+    "vehicle_loan": 5
+  },
+  "product_model": {
+    "classifier": "svm_calibrated",
+    "features": "word+char",
+    "alpha": 2.0,
+    "max_features": 100000
+  },
+  "val": {
+    "true_product": {
+      "n": 129358,
+      "top1_accuracy": 0.7094265526677902,
+      "top3_accuracy": 0.9684287017424512,
+      "product_accuracy": 1.0,
+      "top1_given_product_right": 0.7094265526677902,
+      "majority_top1_accuracy": 0.40691723743409763,
+      "majority_top3_accuracy": 0.8996737735586512,
+      "per_product": {
+        "checking_savings": {
+          "n": 6996,
+          "top1_accuracy": 0.6476558033161807,
+          "top3_accuracy": 0.9579759862778731,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.6476558033161807,
+          "majority_top1_accuracy": 0.5411663807890223
+        },
+        "credit_card": {
+          "n": 9709,
+          "top1_accuracy": 0.7590895045833762,
+          "top3_accuracy": 0.9277989494283654,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.7590895045833762,
+          "majority_top1_accuracy": 0.18796992481203006
+        },
+        "credit_reporting": {
+          "n": 93981,
+          "top1_accuracy": 0.7282216618252626,
+          "top3_accuracy": 0.9872633830242283,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.7282216618252626,
+          "majority_top1_accuracy": 0.40392206935444397
+        },
+        "debt_collection": {
+          "n": 8501,
+          "top1_accuracy": 0.5720503470179978,
+          "top3_accuracy": 0.8833078461357488,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.5720503470179978,
+          "majority_top1_accuracy": 0.5064110104693565
+        },
+        "money_transfer": {
+          "n": 2069,
+          "top1_accuracy": 0.5456742387626873,
+          "top3_accuracy": 0.8313194780086999,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.5456742387626873,
+          "majority_top1_accuracy": 0.3987433542774287
+        },
+        "mortgage": {
+          "n": 2894,
+          "top1_accuracy": 0.7118175535590877,
+          "top3_accuracy": 0.9585348997926745,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.7118175535590877,
+          "majority_top1_accuracy": 0.5331720801658604
+        },
+        "personal_loan": {
+          "n": 1076,
+          "top1_accuracy": 0.5157992565055762,
+          "top3_accuracy": 0.8057620817843866,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.5157992565055762,
+          "majority_top1_accuracy": 0.26022304832713755
+        },
+        "prepaid_card": {
+          "n": 744,
+          "top1_accuracy": 0.6061827956989247,
+          "top3_accuracy": 0.9327956989247311,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.6061827956989247,
+          "majority_top1_accuracy": 0.2970430107526882
+        },
+        "student_loan": {
+          "n": 1566,
+          "top1_accuracy": 0.8039591315453385,
+          "top3_accuracy": 0.9891443167305236,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.8039591315453385,
+          "majority_top1_accuracy": 0.7784163473818646
+        },
+        "vehicle_loan": {
+          "n": 1822,
+          "top1_accuracy": 0.610867178924259,
+          "top3_accuracy": 0.9149286498353457,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.610867178924259,
+          "majority_top1_accuracy": 0.36937431394072445
+        }
+      }
+    },
+    "predicted_product": {
+      "n": 129358,
+      "top1_accuracy": 0.6513165014919835,
+      "top3_accuracy": 0.8811360719862706,
+      "product_accuracy": 0.9033998670356684,
+      "top1_given_product_right": 0.7209614759288734,
+      "majority_top1_accuracy": 0.3697413379922386,
+      "majority_top3_accuracy": 0.8349155058055938,
+      "per_product": {
+        "checking_savings": {
+          "n": 6996,
+          "top1_accuracy": 0.5441680960548885,
+          "top3_accuracy": 0.7991709548313322,
+          "product_accuracy": 0.8313321898227558,
+          "top1_given_product_right": 0.6545735900962861,
+          "majority_top1_accuracy": 0.45197255574614065
+        },
+        "credit_card": {
+          "n": 9709,
+          "top1_accuracy": 0.5013904624575136,
+          "top3_accuracy": 0.6199402616129365,
+          "product_accuracy": 0.6651560407868987,
+          "top1_given_product_right": 0.7537937441932487,
+          "majority_top1_accuracy": 0.15119991760222473
+        },
+        "credit_reporting": {
+          "n": 93981,
+          "top1_accuracy": 0.7148572583820134,
+          "top3_accuracy": 0.9611730030538087,
+          "product_accuracy": 0.9723241931879848,
+          "top1_given_product_right": 0.7352046399649814,
+          "majority_top1_accuracy": 0.3899298794437173
+        },
+        "debt_collection": {
+          "n": 8501,
+          "top1_accuracy": 0.4065404070109399,
+          "top3_accuracy": 0.628514292436184,
+          "product_accuracy": 0.7081519821197506,
+          "top1_given_product_right": 0.5740863787375415,
+          "majority_top1_accuracy": 0.3344312433831314
+        },
+        "money_transfer": {
+          "n": 2069,
+          "top1_accuracy": 0.38569357177380376,
+          "top3_accuracy": 0.5621072982116965,
+          "product_accuracy": 0.6611889801836636,
+          "top1_given_product_right": 0.5833333333333334,
+          "majority_top1_accuracy": 0.27404543257612374
+        },
+        "mortgage": {
+          "n": 2894,
+          "top1_accuracy": 0.6444367657221838,
+          "top3_accuracy": 0.8448514167242571,
+          "product_accuracy": 0.8769868693849343,
+          "top1_given_product_right": 0.7348305752561072,
+          "majority_top1_accuracy": 0.47753973738769867
+        },
+        "personal_loan": {
+          "n": 1076,
+          "top1_accuracy": 0.2342007434944238,
+          "top3_accuracy": 0.3466542750929368,
+          "product_accuracy": 0.42193308550185876,
+          "top1_given_product_right": 0.5550660792951542,
+          "majority_top1_accuracy": 0.1524163568773234
+        },
+        "prepaid_card": {
+          "n": 744,
+          "top1_accuracy": 0.3481182795698925,
+          "top3_accuracy": 0.543010752688172,
+          "product_accuracy": 0.5793010752688172,
+          "top1_given_product_right": 0.6009280742459396,
+          "majority_top1_accuracy": 0.13440860215053763
+        },
+        "student_loan": {
+          "n": 1566,
+          "top1_accuracy": 0.6602809706257982,
+          "top3_accuracy": 0.7931034482758621,
+          "product_accuracy": 0.7950191570881227,
+          "top1_given_product_right": 0.8305220883534137,
+          "majority_top1_accuracy": 0.6577266922094508
+        },
+        "vehicle_loan": {
+          "n": 1822,
+          "top1_accuracy": 0.40120746432491766,
+          "top3_accuracy": 0.5872667398463227,
+          "product_accuracy": 0.6322722283205269,
+          "top1_given_product_right": 0.6345486111111112,
+          "majority_top1_accuracy": 0.25631174533479695
+        }
+      }
+    },
+    "unseen_issue_rows": 4
+  },
+  "test": {
+    "true_product": {
+      "n": 118938,
+      "top1_accuracy": 0.6564596680623518,
+      "top3_accuracy": 0.959079520422405,
+      "product_accuracy": 1.0,
+      "top1_given_product_right": 0.6564596680623518,
+      "majority_top1_accuracy": 0.41960517244278533,
+      "majority_top3_accuracy": 0.900200104255999,
+      "per_product": {
+        "checking_savings": {
+          "n": 6697,
+          "top1_accuracy": 0.6429744661788861,
+          "top3_accuracy": 0.9555024637897566,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.6429744661788861,
+          "majority_top1_accuracy": 0.5385993728535164
+        },
+        "credit_card": {
+          "n": 9033,
+          "top1_accuracy": 0.7247868925052585,
+          "top3_accuracy": 0.9093324476917968,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.7247868925052585,
+          "majority_top1_accuracy": 0.2204140374183549
+        },
+        "credit_reporting": {
+          "n": 82460,
+          "top1_accuracy": 0.664855687606112,
+          "top3_accuracy": 0.9837133155469319,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.664855687606112,
+          "majority_top1_accuracy": 0.41702643706039294
+        },
+        "debt_collection": {
+          "n": 8846,
+          "top1_accuracy": 0.4906172281257065,
+          "top3_accuracy": 0.8429798779109202,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.4906172281257065,
+          "majority_top1_accuracy": 0.4378250056522722
+        },
+        "money_transfer": {
+          "n": 2126,
+          "top1_accuracy": 0.5225776105362182,
+          "top3_accuracy": 0.8071495766698025,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.5225776105362182,
+          "majority_top1_accuracy": 0.3852304797742239
+        },
+        "mortgage": {
+          "n": 3333,
+          "top1_accuracy": 0.7443744374437443,
+          "top3_accuracy": 0.954995499549955,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.7443744374437443,
+          "majority_top1_accuracy": 0.5646564656465647
+        },
+        "personal_loan": {
+          "n": 1027,
+          "top1_accuracy": 0.4810126582278481,
+          "top3_accuracy": 0.7682570593963,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.4810126582278481,
+          "majority_top1_accuracy": 0.22297955209347614
+        },
+        "prepaid_card": {
+          "n": 851,
+          "top1_accuracy": 0.63572267920094,
+          "top3_accuracy": 0.9341950646298472,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.63572267920094,
+          "majority_top1_accuracy": 0.2256169212690952
+        },
+        "student_loan": {
+          "n": 2839,
+          "top1_accuracy": 0.8453680873547024,
+          "top3_accuracy": 0.9950686861570975,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.8453680873547024,
+          "majority_top1_accuracy": 0.831278619232124
+        },
+        "vehicle_loan": {
+          "n": 1726,
+          "top1_accuracy": 0.5990730011587485,
+          "top3_accuracy": 0.9130938586326767,
+          "product_accuracy": 1.0,
+          "top1_given_product_right": 0.5990730011587485,
+          "majority_top1_accuracy": 0.32792584009269987
+        }
+      }
+    },
+    "predicted_product": {
+      "n": 118938,
+      "top1_accuracy": 0.5923338209823605,
+      "top3_accuracy": 0.8569086414770721,
+      "product_accuracy": 0.8824849921808001,
+      "top1_given_product_right": 0.6712112117834244,
+      "majority_top1_accuracy": 0.3776841715851956,
+      "majority_top3_accuracy": 0.8172072844675377,
+      "per_product": {
+        "checking_savings": {
+          "n": 6697,
+          "top1_accuracy": 0.5429296700014932,
+          "top3_accuracy": 0.8063311930715246,
+          "product_accuracy": 0.8378378378378378,
+          "top1_given_product_right": 0.6480128319372661,
+          "majority_top1_accuracy": 0.4519934298939824
+        },
+        "credit_card": {
+          "n": 9033,
+          "top1_accuracy": 0.4517878888519872,
+          "top3_accuracy": 0.5757777039743164,
+          "product_accuracy": 0.6311303000110705,
+          "top1_given_product_right": 0.715839326433959,
+          "majority_top1_accuracy": 0.17967452673530387
+        },
+        "credit_reporting": {
+          "n": 82460,
+          "top1_accuracy": 0.6504729565850109,
+          "top3_accuracy": 0.9550812515158865,
+          "product_accuracy": 0.9695731263642978,
+          "top1_given_product_right": 0.6708859176245451,
+          "majority_top1_accuracy": 0.40113994664079555
+        },
+        "debt_collection": {
+          "n": 8846,
+          "top1_accuracy": 0.3289622428216143,
+          "top3_accuracy": 0.5133393624236944,
+          "product_accuracy": 0.5820709925390006,
+          "top1_given_product_right": 0.565158283161779,
+          "majority_top1_accuracy": 0.2687090210264526
+        },
+        "money_transfer": {
+          "n": 2126,
+          "top1_accuracy": 0.36688617121354655,
+          "top3_accuracy": 0.5399811853245532,
+          "product_accuracy": 0.6472248353715898,
+          "top1_given_product_right": 0.5668604651162791,
+          "majority_top1_accuracy": 0.26152398871119475
+        },
+        "mortgage": {
+          "n": 3333,
+          "top1_accuracy": 0.6705670567056705,
+          "top3_accuracy": 0.8529852985298529,
+          "product_accuracy": 0.8883888388838884,
+          "top1_given_product_right": 0.7548125633232016,
+          "majority_top1_accuracy": 0.5094509450945095
+        },
+        "personal_loan": {
+          "n": 1027,
+          "top1_accuracy": 0.21324245374878287,
+          "top3_accuracy": 0.3193768257059396,
+          "product_accuracy": 0.4021421616358325,
+          "top1_given_product_right": 0.5302663438256658,
+          "majority_top1_accuracy": 0.1314508276533593
+        },
+        "prepaid_card": {
+          "n": 851,
+          "top1_accuracy": 0.381903642773208,
+          "top3_accuracy": 0.5370152761457109,
+          "product_accuracy": 0.5687426556991775,
+          "top1_given_product_right": 0.6714876033057852,
+          "majority_top1_accuracy": 0.09048178613396005
+        },
+        "student_loan": {
+          "n": 2839,
+          "top1_accuracy": 0.7097569566748855,
+          "top3_accuracy": 0.8305741458259951,
+          "product_accuracy": 0.8319830926382529,
+          "top1_given_product_right": 0.8530906011854361,
+          "majority_top1_accuracy": 0.7087002465656922
+        },
+        "vehicle_loan": {
+          "n": 1726,
+          "top1_accuracy": 0.354577056778679,
+          "top3_accuracy": 0.5139049826187717,
+          "product_accuracy": 0.552143684820394,
+          "top1_given_product_right": 0.6421825813221406,
+          "majority_top1_accuracy": 0.19582850521436848
+        }
+      }
+    },
+    "unseen_issue_rows": 8
+  },
+  "data": "data/raw parquet shards, every complaint from 2020-01-01 to 2024-02-09",
+  "dataset": "full",
+  "class_mix": "natural",
+  "max_train_rows": 300000,
+  "total_seconds": 1692.2410727499519,
+  "peak_memory_gb": 27.658141696
+}

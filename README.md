@@ -30,6 +30,7 @@ Random train/test splits make text models look better than they are, because com
 - **Metrics**: per-class precision, recall and F1, macro and weighted F1, top-3 accuracy and the confusion matrix. They are computed from the confusion matrix in `evaluate.py` and checked against a matrix worked out by hand.
 - **Is the gap real**: `bootstrap.py` runs a paired bootstrap over the test complaints. Each of 10,000 resamples draws 1,190 test rows with replacement and scores both models on the same rows, giving a 95 percent interval for each model's macro F1 and for the difference (results below).
 - **Error analysis**: `errors.py` collects every test window error of both saved models and tags four candidate causes with simple rules. A random sample of 100 TF-IDF errors was read in full and hand-labelled into cause groups in [docs/results/error_sample.csv](docs/results/error_sample.csv), and the cause shares are computed from that file (results below).
+- **Full data**: `run.py --full` trains and scores on the downloaded export with its natural class mix instead of the balanced extract, and saves those results separately (results below).
 
 - **Report**: `report.py` writes [docs/FINDINGS.md](docs/FINDINGS.md) from the results files and the hand-labelled sample: per-class tables for both models, confusion matrices, calibration, the bootstrap interval, cost, the split gap, the redaction ablation and one quoted complaint per error cause. It is generated, not hand-edited, and CI fails if it is stale.
 
@@ -312,6 +313,57 @@ TF-IDF is cheaper on every count: 30 times less training time, 1.8 times (1 thre
 
 One surprise: BERT answers a single complaint faster on 1 thread (3.85 ms) than on 20 (7.04 ms). A batch of one is too little work to split, and handing it out to 20 threads costs more than it saves. Batches are the other way round, 1,106 vs 442 complaints per second. TF-IDF does not use PyTorch, so its numbers barely move between the two runs. A second run of each BERT setting gave 8.01 ms and 1,089 per second on 20 threads and 3.98 ms and 427 per second on 1 thread, so the pattern holds, and differences of 10 percent between runs are noise.
 
+### Full data: the natural class mix
+
+Every result above is on the extract, which caps each class at 60 complaints per quarter. A real routing desk gets the raw stream, where credit reporting is most complaints. `python -m complaint_sorter.run --full` trains and scores on the downloaded parquet shards instead, with no per-class cap. Its results go to [docs/results/full/](docs/results/full/) with `"dataset": "full"` and `"class_mix": "natural"`, so they never overwrite or mix with the extract results. CI still uses the extract only.
+
+Rows, from the 2020-01-01 to 2024-02-09 part of the export:
+
+| window | complaints in the shards | used | credit reporting share |
+|---|---|---|---|
+| train | 947,956 | 300,000, random sample | 63.9% available, 64.0% used |
+| validation | 129,361 | all | 72.7% |
+| test | 118,944 | all | 69.3% |
+
+The train window is cut to 300,000 random complaints with `--max-train-rows 300000`. A first run on all 947,956 was still fitting the calibrated SVM when it hit the 2 hour limit of the session it ran in, and saved nothing. A plain random sample, not one per class, keeps the natural class mix. The validation and test windows are complete. The model settings are the ones tuned on the extract (calibrated linear SVM, word+char, alpha 2, balanced class weights) and the issue setting is the one the extract run picked, not searched again.
+
+Runtime on the same 28 CPU Apple arm64 machine: 3,212 s for the whole command (53.5 minutes), of which 1,244 s is fitting the product model, about 260 s cleaning and scoring the 248,305 validation and test complaints plus the comparisons below (which retrain the extract model), and 1,692 s the issue models. Peak memory was 27.7 GB. The product fit uses one core.
+
+| test window metric | full model, full test (118,944) | extract model, full test (118,944) | full model, extract test rows (1,190) | extract model, extract test rows (1,190) |
+|---|---|---|---|---|
+| accuracy | 0.882 | 0.804 | 0.670 | 0.749 |
+| macro F1 | 0.740 | 0.640 | 0.678 | 0.751 |
+| weighted F1 | 0.876 | 0.818 | 0.676 | 0.750 |
+| top-3 accuracy | 0.978 | 0.938 | 0.893 | 0.920 |
+
+The two middle columns are the same model trained on the other data, scored on the same rows, so each pair is a fair comparison. The 1,190 extract test complaints are all inside the full test window.
+
+- **On the real stream, train on the real stream.** The full model beats the extract model on the full test window by 0.078 accuracy and 0.100 macro F1.
+- **Each model wins on the mix it was trained on.** On the balanced extract rows the full model falls to 0.678 macro F1, below the 0.751 of the extract model. It sends too much to credit reporting: 73.6% of its full test predictions are credit reporting against 69.3% of the true labels, and 7,648 of its 13,979 test errors are complaints sent there. The SVM loss uses balanced class weights, but the sigmoid calibration on top is fitted on unweighted natural-mix folds, which is a likely reason the lean survives.
+- **Accuracy and macro F1 tell different stories.** 0.882 accuracy is mostly credit reporting (F1 0.940 on 82,461 complaints). Macro F1 counts the 851 prepaid card complaints as much as those 82,461, and the small classes are where it struggles: personal loan F1 0.498, vehicle loan 0.643.
+- **The same confusions, worse.** Debt collection called credit reporting is 3,266 of 8,846 (36.9%) against 29.2% on the extract, credit card called credit reporting is 2,642 of 9,033 (29.2%), vehicle loan called credit reporting 514 of 1,726 (29.8%, 10.0% on the extract) and money transfer called checking or savings 547 of 2,126 (25.7%, 24.2% on the extract).
+
+Per class, full model on the full test window:
+
+| class | precision | recall | F1 | support |
+|---|---|---|---|---|
+| credit_reporting | 0.913 | 0.970 | 0.940 | 82,461 |
+| debt_collection | 0.735 | 0.582 | 0.650 | 8,846 |
+| credit_card | 0.795 | 0.631 | 0.703 | 9,033 |
+| prepaid_card | 0.864 | 0.569 | 0.686 | 851 |
+| checking_savings | 0.803 | 0.838 | 0.820 | 6,697 |
+| mortgage | 0.873 | 0.888 | 0.881 | 3,333 |
+| student_loan | 0.935 | 0.832 | 0.881 | 2,844 |
+| vehicle_loan | 0.771 | 0.552 | 0.643 | 1,726 |
+| personal_loan | 0.655 | 0.402 | 0.498 | 1,027 |
+| money_transfer | 0.753 | 0.647 | 0.696 | 2,126 |
+
+Validation window: accuracy 0.903, macro F1 0.755.
+
+The issue models trained on the 299,990 train complaints whose issue maps to a stable issue. On the 118,938 such test complaints, top-1 and top-3 issue accuracy are 0.656 and 0.959 with the true product and 0.592 and 0.857 with the predicted product. The no-text baseline (the most common issue of the true product) gets 0.420 top-1. These are higher than the extract numbers (0.603 and 0.476 top-1) partly because 69% of the full test rows are credit reporting, so they are not a like-for-like comparison.
+
+Raw numbers: [docs/results/full/baseline_product.json](docs/results/full/baseline_product.json) and [docs/results/full/issue_model.json](docs/results/full/issue_model.json).
+
 ### Random split vs time split
 
 `python -m complaint_sorter.splitgap` takes the 10,190 complaints the time split uses and deals them out at random into train, validation and test windows of the same sizes (8,400, 600 and 1,190), stratified on the class. It trains the tuned setting (calibrated linear SVM, word+char, alpha 2, mask) on the random train window and scores the random test window. This is repeated with 5 seeds. The time split model is trained and scored by the same code.
@@ -458,14 +510,17 @@ To rebuild the extract from the source (downloads about 906 MB of parquet into `
 python -m complaint_sorter.fetch
 python -m complaint_sorter.fetch --check-official   # shows the live CFPB file has no narrative column
 python -m complaint_sorter.issues --raw-dir data/raw # issue table on every complaint in the export
+python -m complaint_sorter.run --full --max-train-rows 300000  # full data, natural class mix, about 54 minutes and 28 GB here
 ```
+
+The full run writes to `docs/results/full/` and `artifacts/full/`, so the extract results and the models the app loads stay as they are. Without `--max-train-rows` it fits on all 947,956 train complaints, which did not finish within 2 hours here.
 
 How the pieces work, in plain terms: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
 
 ## Limitations
 
 - The data stops at 2024-02-09 because the CFPB stopped publishing narratives after that export. The "newest months" are late 2023 and early 2024, not today.
-- The extract is capped per class and quarter, so it is close to balanced. On the real stream credit reporting is most complaints, and accuracy there would be different. A full-data run is on the roadmap.
+- The extract is capped per class and quarter, so it is close to balanced. The full-data run above scores the natural stream, but it trains on 300,000 of the 947,956 train complaints, uses settings tuned on the extract, and was run once with one seed. The small BERT, the bootstrap, calibration and error analysis are on the extract only.
 - Labels are what consumers picked on the CFPB form, not checked routing decisions. Some are wrong, which puts a ceiling on any score.
 - Narratives are cut to the first 4,000 characters.
 - The error causes come from one labeller on 100 TF-IDF errors. The shares have intervals about 15 points wide, and the strong term list for the multi product rule is hand-picked and misses plurals and spellings not on it.

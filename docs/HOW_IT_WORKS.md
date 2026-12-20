@@ -346,6 +346,27 @@ Writing the quotes turned up one wrong hand label. The note on complaint 8012801
 
 `predict.route` cleans one pasted complaint the same way as in training, asks the product model for its top 3, collects the driving terms, and if the issue models are saved (`artifacts/issue_models.joblib`) asks the predicted product's issue model for its top 3 issues. The Streamlit page wraps that in a chat layout with `st.chat_input` and `st.chat_message`. If a text is only placeholders (`XXXX XXXX`), it refuses, because there is nothing to classify.
 
+## 17. The full data run (`run.py --full`)
+
+The extract takes at most 60 complaints per class per quarter, so all 10 classes are about the same size. That makes per-class scores easy to compare, but it is not what a routing desk sees. In the real test window 69.3 percent of complaints are credit reporting and only 0.7 percent are prepaid card.
+
+`--full` reads the parquet shards that `fetch.py` downloaded, keeps every complaint from 2020-01-01 to 2024-02-09 with the same cleaning and labels as the extract, and runs the same training and scoring. Nothing is sampled per class.
+
+**Why accuracy and macro F1 split apart.** Take a "model" that answers credit reporting for every complaint in the full test window. Its accuracy is 82,461 / 118,944 = 0.693. Credit reporting gets precision 0.693 and recall 1, so its F1 is 2 x 0.693 / 1.693 = 0.819. The other nine classes are never predicted, so their F1 is 0. Macro F1 is the plain average, 0.819 / 10 = 0.082. Accuracy rewards the big class, macro F1 treats every queue the same. On the natural stream you need both.
+
+**Comparing fairly.** A score on the full test window and a score on the extract test window are on different rows, so a gap between them could just be the rows. The run therefore also scores:
+
+- the full model on the 1,190 extract test complaints, which are all inside the full test window
+- a model trained on the extract, with the same settings, on the full test window
+
+Then each comparison is two models on the same rows. The result: each model wins on the mix it was trained on (README, full data section).
+
+**Why the lean toward the big class survives class weights.** `class_weight="balanced"` makes each credit reporting mistake count less in the SVM loss, in proportion to how common the class is. But the calibrated SVM also fits a sigmoid per class on held-out folds of the train data, and those folds have the natural mix with no weights. So the probabilities learn that most complaints are credit reporting again. That is a likely reason, not something this run proves.
+
+**Memory and time.** TF-IDF on word+char n-grams stores about 1,100 non-zero values per complaint. For 948k train complaints that is about a billion values, roughly 12 GB as a sparse matrix, before the model makes copies for its 3 calibration folds. Fitting on all of it did not finish within 2 hours here, so `--max-train-rows` takes a plain random sample of the train window. Plain, not per class, so the sample keeps the natural mix (credit reporting is 63.9 percent of the train window and 64.0 percent of the 300,000 sample). Validation and test are never cut, because they are what the scores are measured on.
+
+The results go to `docs/results/full/` and the models to `artifacts/full/`, each json labelled `"dataset": "full"`, so the extract results, the report and the app never pick them up by mistake. CI does not run `--full`. It has no shards and would need almost an hour.
+
 ## What is not built yet
 
 Any rescaling of the confidences shown in the app. The app still uses only the TF-IDF models. They are listed in order in [ROADMAP.md](ROADMAP.md).

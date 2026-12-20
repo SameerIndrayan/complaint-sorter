@@ -1,0 +1,1179 @@
+{
+  "model": "tfidf_svm_calibrated",
+  "target": "product_class",
+  "redaction_mode": "mask",
+  "classifier": "svm_calibrated",
+  "features": "word+char",
+  "alpha": 2.0,
+  "max_features": 100000,
+  "split": {
+    "train": {
+      "rows": 300000,
+      "first": "2020-01-01",
+      "last": "2023-06-30"
+    },
+    "val": {
+      "rows": 129361,
+      "first": "2023-07-01",
+      "last": "2023-09-30"
+    },
+    "test": {
+      "rows": 118944,
+      "first": "2023-10-01",
+      "last": "2024-02-09"
+    }
+  },
+  "train_seconds": 1244.4761514159618,
+  "val": {
+    "n": 129361,
+    "accuracy": 0.9033943769760593,
+    "macro_f1": 0.7553075315231423,
+    "weighted_f1": 0.8999680897690182,
+    "per_class": [
+      {
+        "class": "credit_reporting",
+        "precision": 0.9370488105004102,
+        "recall": 0.9723244876678513,
+        "f1": 0.95436078996564,
+        "support": 93982
+      },
+      {
+        "class": "debt_collection",
+        "precision": 0.7473618870266915,
+        "recall": 0.7081519821197506,
+        "f1": 0.7272287992268663,
+        "support": 8501
+      },
+      {
+        "class": "credit_card",
+        "precision": 0.827206353272704,
+        "recall": 0.6651560407868987,
+        "f1": 0.7373829641470655,
+        "support": 9709
+      },
+      {
+        "class": "prepaid_card",
+        "precision": 0.8162878787878788,
+        "recall": 0.5793010752688172,
+        "f1": 0.6776729559748429,
+        "support": 744
+      },
+      {
+        "class": "checking_savings",
+        "precision": 0.8188089539631142,
+        "recall": 0.8313321898227558,
+        "f1": 0.8250230512802326,
+        "support": 6996
+      },
+      {
+        "class": "mortgage",
+        "precision": 0.8668032786885246,
+        "recall": 0.8769868693849343,
+        "f1": 0.8718653383716934,
+        "support": 2894
+      },
+      {
+        "class": "student_loan",
+        "precision": 0.9155033063923586,
+        "recall": 0.7946428571428571,
+        "f1": 0.8508023216114715,
+        "support": 1568
+      },
+      {
+        "class": "vehicle_loan",
+        "precision": 0.7804878048780488,
+        "recall": 0.6322722283205269,
+        "f1": 0.6986052152819892,
+        "support": 1822
+      },
+      {
+        "class": "personal_loan",
+        "precision": 0.7017001545595054,
+        "recall": 0.42193308550185876,
+        "f1": 0.5269878119558908,
+        "support": 1076
+      },
+      {
+        "class": "money_transfer",
+        "precision": 0.7066115702479339,
+        "recall": 0.6611889801836636,
+        "f1": 0.6831460674157303,
+        "support": 2069
+      }
+    ],
+    "labels": [
+      "credit_reporting",
+      "debt_collection",
+      "credit_card",
+      "prepaid_card",
+      "checking_savings",
+      "mortgage",
+      "student_loan",
+      "vehicle_loan",
+      "personal_loan",
+      "money_transfer"
+    ],
+    "confusion": [
+      [
+        91381,
+        1400,
+        545,
+        3,
+        142,
+        200,
+        82,
+        157,
+        65,
+        7
+      ],
+      [
+        2049,
+        6020,
+        153,
+        2,
+        57,
+        58,
+        23,
+        82,
+        42,
+        15
+      ],
+      [
+        2528,
+        200,
+        6458,
+        28,
+        358,
+        6,
+        1,
+        14,
+        16,
+        100
+      ],
+      [
+        37,
+        1,
+        116,
+        431,
+        119,
+        0,
+        0,
+        0,
+        0,
+        40
+      ],
+      [
+        295,
+        82,
+        329,
+        52,
+        5816,
+        24,
+        2,
+        7,
+        15,
+        374
+      ],
+      [
+        239,
+        49,
+        14,
+        0,
+        30,
+        2538,
+        3,
+        7,
+        7,
+        7
+      ],
+      [
+        200,
+        49,
+        14,
+        0,
+        9,
+        28,
+        1246,
+        5,
+        15,
+        2
+      ],
+      [
+        456,
+        105,
+        30,
+        0,
+        21,
+        23,
+        0,
+        1152,
+        30,
+        5
+      ],
+      [
+        260,
+        116,
+        82,
+        1,
+        56,
+        38,
+        3,
+        48,
+        454,
+        18
+      ],
+      [
+        75,
+        33,
+        66,
+        11,
+        495,
+        13,
+        1,
+        4,
+        3,
+        1368
+      ]
+    ],
+    "top3_accuracy": 0.9856370930960645
+  },
+  "test": {
+    "n": 118944,
+    "accuracy": 0.8824741054613936,
+    "macro_f1": 0.7398254832961337,
+    "weighted_f1": 0.8764940178034383,
+    "per_class": [
+      {
+        "class": "credit_reporting",
+        "precision": 0.9126930672724575,
+        "recall": 0.9695613684044578,
+        "f1": 0.940268140656239,
+        "support": 82461
+      },
+      {
+        "class": "debt_collection",
+        "precision": 0.7352563187205483,
+        "recall": 0.5820709925390006,
+        "f1": 0.6497570824657707,
+        "support": 8846
+      },
+      {
+        "class": "credit_card",
+        "precision": 0.7945644599303135,
+        "recall": 0.6311303000110705,
+        "f1": 0.7034797630799605,
+        "support": 9033
+      },
+      {
+        "class": "prepaid_card",
+        "precision": 0.8642857142857143,
+        "recall": 0.5687426556991775,
+        "f1": 0.6860382707299788,
+        "support": 851
+      },
+      {
+        "class": "checking_savings",
+        "precision": 0.8027181688125894,
+        "recall": 0.8378378378378378,
+        "f1": 0.8199020968802513,
+        "support": 6697
+      },
+      {
+        "class": "mortgage",
+        "precision": 0.8729363207547169,
+        "recall": 0.8883888388838884,
+        "f1": 0.8805947955390335,
+        "support": 3333
+      },
+      {
+        "class": "student_loan",
+        "precision": 0.9351778656126483,
+        "recall": 0.8319268635724332,
+        "f1": 0.880535913658355,
+        "support": 2844
+      },
+      {
+        "class": "vehicle_loan",
+        "precision": 0.7710355987055016,
+        "recall": 0.552143684820394,
+        "f1": 0.6434841323430115,
+        "support": 1726
+      },
+      {
+        "class": "personal_loan",
+        "precision": 0.6545166402535658,
+        "recall": 0.4021421616358325,
+        "f1": 0.4981905910735826,
+        "support": 1027
+      },
+      {
+        "class": "money_transfer",
+        "precision": 0.7527352297592997,
+        "recall": 0.6472248353715898,
+        "f1": 0.6960040465351542,
+        "support": 2126
+      }
+    ],
+    "labels": [
+      "credit_reporting",
+      "debt_collection",
+      "credit_card",
+      "prepaid_card",
+      "checking_savings",
+      "mortgage",
+      "student_loan",
+      "vehicle_loan",
+      "personal_loan",
+      "money_transfer"
+    ],
+    "confusion": [
+      [
+        79951,
+        1265,
+        609,
+        0,
+        127,
+        176,
+        120,
+        146,
+        56,
+        11
+      ],
+      [
+        3266,
+        5149,
+        161,
+        1,
+        60,
+        72,
+        28,
+        62,
+        33,
+        14
+      ],
+      [
+        2642,
+        190,
+        5701,
+        27,
+        350,
+        20,
+        1,
+        11,
+        28,
+        63
+      ],
+      [
+        39,
+        5,
+        149,
+        484,
+        151,
+        1,
+        0,
+        0,
+        0,
+        22
+      ],
+      [
+        347,
+        53,
+        288,
+        35,
+        5611,
+        34,
+        1,
+        5,
+        5,
+        318
+      ],
+      [
+        240,
+        52,
+        27,
+        0,
+        30,
+        2961,
+        1,
+        4,
+        17,
+        1
+      ],
+      [
+        259,
+        65,
+        42,
+        1,
+        22,
+        58,
+        2366,
+        5,
+        25,
+        1
+      ],
+      [
+        514,
+        90,
+        46,
+        0,
+        45,
+        22,
+        3,
+        953,
+        48,
+        5
+      ],
+      [
+        257,
+        112,
+        93,
+        0,
+        47,
+        34,
+        10,
+        44,
+        413,
+        17
+      ],
+      [
+        84,
+        22,
+        59,
+        12,
+        547,
+        14,
+        0,
+        6,
+        6,
+        1376
+      ]
+    ],
+    "top3_accuracy": 0.9784016007532956
+  },
+  "settings_from": "docs/results/tuning.json",
+  "dataset": "full",
+  "class_mix": "natural",
+  "data": "data/raw parquet shards, every complaint from 2020-01-01 to 2024-02-09",
+  "class_counts_available": {
+    "train": {
+      "credit_reporting": 605503,
+      "debt_collection": 109762,
+      "credit_card": 63061,
+      "prepaid_card": 7296,
+      "checking_savings": 54464,
+      "mortgage": 45720,
+      "student_loan": 10469,
+      "vehicle_loan": 16764,
+      "personal_loan": 10115,
+      "money_transfer": 24802
+    },
+    "val": {
+      "credit_reporting": 93982,
+      "debt_collection": 8501,
+      "credit_card": 9709,
+      "prepaid_card": 744,
+      "checking_savings": 6996,
+      "mortgage": 2894,
+      "student_loan": 1568,
+      "vehicle_loan": 1822,
+      "personal_loan": 1076,
+      "money_transfer": 2069
+    },
+    "test": {
+      "credit_reporting": 82461,
+      "debt_collection": 8846,
+      "credit_card": 9033,
+      "prepaid_card": 851,
+      "checking_savings": 6697,
+      "mortgage": 3333,
+      "student_loan": 2844,
+      "vehicle_loan": 1726,
+      "personal_loan": 1027,
+      "money_transfer": 2126
+    }
+  },
+  "class_counts": {
+    "train": {
+      "credit_reporting": 192087,
+      "debt_collection": 34550,
+      "credit_card": 19829,
+      "prepaid_card": 2313,
+      "checking_savings": 17287,
+      "mortgage": 14246,
+      "student_loan": 3323,
+      "vehicle_loan": 5354,
+      "personal_loan": 3088,
+      "money_transfer": 7923
+    },
+    "val": {
+      "credit_reporting": 93982,
+      "debt_collection": 8501,
+      "credit_card": 9709,
+      "prepaid_card": 744,
+      "checking_savings": 6996,
+      "mortgage": 2894,
+      "student_loan": 1568,
+      "vehicle_loan": 1822,
+      "personal_loan": 1076,
+      "money_transfer": 2069
+    },
+    "test": {
+      "credit_reporting": 82461,
+      "debt_collection": 8846,
+      "credit_card": 9033,
+      "prepaid_card": 851,
+      "checking_savings": 6697,
+      "mortgage": 3333,
+      "student_loan": 2844,
+      "vehicle_loan": 1726,
+      "personal_loan": 1027,
+      "money_transfer": 2126
+    }
+  },
+  "max_train_rows": 300000,
+  "comparisons": {
+    "full_model_on_extract_test_rows": {
+      "n": 1190,
+      "accuracy": 0.6697478991596638,
+      "macro_f1": 0.6780690137285064,
+      "weighted_f1": 0.6764784429297921,
+      "per_class": [
+        {
+          "class": "credit_reporting",
+          "precision": 0.3864406779661017,
+          "recall": 0.95,
+          "f1": 0.5493975903614459,
+          "support": 120
+        },
+        {
+          "class": "debt_collection",
+          "precision": 0.6310679611650486,
+          "recall": 0.5416666666666666,
+          "f1": 0.5829596412556053,
+          "support": 120
+        },
+        {
+          "class": "credit_card",
+          "precision": 0.6967213114754098,
+          "recall": 0.7083333333333334,
+          "f1": 0.7024793388429753,
+          "support": 120
+        },
+        {
+          "class": "prepaid_card",
+          "precision": 0.9508196721311475,
+          "recall": 0.48333333333333334,
+          "f1": 0.6408839779005524,
+          "support": 120
+        },
+        {
+          "class": "checking_savings",
+          "precision": 0.5170731707317073,
+          "recall": 0.8833333333333333,
+          "f1": 0.6523076923076923,
+          "support": 120
+        },
+        {
+          "class": "mortgage",
+          "precision": 0.907563025210084,
+          "recall": 0.9,
+          "f1": 0.9037656903765691,
+          "support": 120
+        },
+        {
+          "class": "student_loan",
+          "precision": 0.9883720930232558,
+          "recall": 0.7727272727272727,
+          "f1": 0.8673469387755102,
+          "support": 110
+        },
+        {
+          "class": "vehicle_loan",
+          "precision": 0.875,
+          "recall": 0.525,
+          "f1": 0.6562500000000001,
+          "support": 120
+        },
+        {
+          "class": "personal_loan",
+          "precision": 0.8888888888888888,
+          "recall": 0.4,
+          "f1": 0.5517241379310346,
+          "support": 120
+        },
+        {
+          "class": "money_transfer",
+          "precision": 0.8904109589041096,
+          "recall": 0.5416666666666666,
+          "f1": 0.6735751295336788,
+          "support": 120
+        }
+      ],
+      "labels": [
+        "credit_reporting",
+        "debt_collection",
+        "credit_card",
+        "prepaid_card",
+        "checking_savings",
+        "mortgage",
+        "student_loan",
+        "vehicle_loan",
+        "personal_loan",
+        "money_transfer"
+      ],
+      "confusion": [
+        [
+          114,
+          2,
+          3,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          53,
+          65,
+          2,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          20,
+          4,
+          85,
+          2,
+          7,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        [
+          10,
+          0,
+          18,
+          58,
+          30,
+          1,
+          0,
+          0,
+          0,
+          3
+        ],
+        [
+          5,
+          0,
+          6,
+          1,
+          106,
+          0,
+          0,
+          0,
+          0,
+          2
+        ],
+        [
+          9,
+          1,
+          0,
+          0,
+          1,
+          108,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          16,
+          4,
+          0,
+          0,
+          1,
+          3,
+          85,
+          1,
+          0,
+          0
+        ],
+        [
+          39,
+          8,
+          0,
+          0,
+          3,
+          1,
+          0,
+          63,
+          6,
+          0
+        ],
+        [
+          25,
+          18,
+          7,
+          0,
+          10,
+          3,
+          1,
+          6,
+          48,
+          2
+        ],
+        [
+          4,
+          1,
+          1,
+          0,
+          47,
+          2,
+          0,
+          0,
+          0,
+          65
+        ]
+      ],
+      "top3_accuracy": 0.8932773109243698
+    },
+    "extract_model_on_full_test": {
+      "n": 118944,
+      "accuracy": 0.8035714285714286,
+      "macro_f1": 0.6397415458347467,
+      "weighted_f1": 0.8184044108495481,
+      "per_class": [
+        {
+          "class": "credit_reporting",
+          "precision": 0.9504651987667458,
+          "recall": 0.8448963752561817,
+          "f1": 0.8945770176486071,
+          "support": 82461
+        },
+        {
+          "class": "debt_collection",
+          "precision": 0.49272037412865083,
+          "recall": 0.6312457607958399,
+          "f1": 0.5534466524604787,
+          "support": 8846
+        },
+        {
+          "class": "credit_card",
+          "precision": 0.6409111210361769,
+          "recall": 0.6354478025019373,
+          "f1": 0.6381677691922842,
+          "support": 9033
+        },
+        {
+          "class": "prepaid_card",
+          "precision": 0.36907114624505927,
+          "recall": 0.8777908343125734,
+          "f1": 0.5196521739130435,
+          "support": 851
+        },
+        {
+          "class": "checking_savings",
+          "precision": 0.786021150033047,
+          "recall": 0.7103180528594893,
+          "f1": 0.746254608204565,
+          "support": 6697
+        },
+        {
+          "class": "mortgage",
+          "precision": 0.7928436911487758,
+          "recall": 0.8841884188418841,
+          "f1": 0.8360283687943262,
+          "support": 3333
+        },
+        {
+          "class": "student_loan",
+          "precision": 0.6515531062124249,
+          "recall": 0.9145569620253164,
+          "f1": 0.7609713282621415,
+          "support": 2844
+        },
+        {
+          "class": "vehicle_loan",
+          "precision": 0.36525547445255474,
+          "recall": 0.7247972190034763,
+          "f1": 0.4857309260337799,
+          "support": 1726
+        },
+        {
+          "class": "personal_loan",
+          "precision": 0.2138138138138138,
+          "recall": 0.6932814021421616,
+          "f1": 0.3268303878815699,
+          "support": 1027
+        },
+        {
+          "class": "money_transfer",
+          "precision": 0.5581230003554923,
+          "recall": 0.7384760112888052,
+          "f1": 0.6357562259566714,
+          "support": 2126
+        }
+      ],
+      "labels": [
+        "credit_reporting",
+        "debt_collection",
+        "credit_card",
+        "prepaid_card",
+        "checking_savings",
+        "mortgage",
+        "student_loan",
+        "vehicle_loan",
+        "personal_loan",
+        "money_transfer"
+      ],
+      "confusion": [
+        [
+          69671,
+          5264,
+          2422,
+          156,
+          387,
+          538,
+          1030,
+          1484,
+          1343,
+          166
+        ],
+        [
+          1946,
+          5584,
+          331,
+          33,
+          101,
+          105,
+          106,
+          250,
+          340,
+          50
+        ],
+        [
+          1400,
+          233,
+          5740,
+          401,
+          318,
+          22,
+          187,
+          221,
+          349,
+          162
+        ],
+        [
+          7,
+          4,
+          17,
+          747,
+          34,
+          0,
+          1,
+          1,
+          1,
+          39
+        ],
+        [
+          70,
+          51,
+          297,
+          567,
+          4757,
+          50,
+          9,
+          50,
+          105,
+          741
+        ],
+        [
+          20,
+          32,
+          25,
+          10,
+          44,
+          2947,
+          28,
+          36,
+          169,
+          22
+        ],
+        [
+          16,
+          23,
+          6,
+          11,
+          12,
+          10,
+          2601,
+          43,
+          109,
+          13
+        ],
+        [
+          130,
+          74,
+          30,
+          1,
+          31,
+          13,
+          6,
+          1251,
+          173,
+          17
+        ],
+        [
+          36,
+          53,
+          53,
+          8,
+          27,
+          13,
+          18,
+          74,
+          712,
+          33
+        ],
+        [
+          6,
+          15,
+          35,
+          90,
+          341,
+          19,
+          6,
+          15,
+          29,
+          1570
+        ]
+      ],
+      "top3_accuracy": 0.9384752488566048
+    },
+    "extract_model_on_extract_test": {
+      "n": 1190,
+      "accuracy": 0.7487394957983193,
+      "macro_f1": 0.7514575691256983,
+      "weighted_f1": 0.7499552582936492,
+      "per_class": [
+        {
+          "class": "credit_reporting",
+          "precision": 0.5769230769230769,
+          "recall": 0.75,
+          "f1": 0.6521739130434783,
+          "support": 120
+        },
+        {
+          "class": "debt_collection",
+          "precision": 0.6542056074766355,
+          "recall": 0.5833333333333334,
+          "f1": 0.6167400881057269,
+          "support": 120
+        },
+        {
+          "class": "credit_card",
+          "precision": 0.7391304347826086,
+          "recall": 0.7083333333333334,
+          "f1": 0.723404255319149,
+          "support": 120
+        },
+        {
+          "class": "prepaid_card",
+          "precision": 0.8412698412698413,
+          "recall": 0.8833333333333333,
+          "f1": 0.8617886178861788,
+          "support": 120
+        },
+        {
+          "class": "checking_savings",
+          "precision": 0.6413793103448275,
+          "recall": 0.775,
+          "f1": 0.70188679245283,
+          "support": 120
+        },
+        {
+          "class": "mortgage",
+          "precision": 0.9285714285714286,
+          "recall": 0.8666666666666667,
+          "f1": 0.896551724137931,
+          "support": 120
+        },
+        {
+          "class": "student_loan",
+          "precision": 0.9523809523809523,
+          "recall": 0.9090909090909091,
+          "f1": 0.9302325581395349,
+          "support": 110
+        },
+        {
+          "class": "vehicle_loan",
+          "precision": 0.7589285714285714,
+          "recall": 0.7083333333333334,
+          "f1": 0.7327586206896552,
+          "support": 120
+        },
+        {
+          "class": "personal_loan",
+          "precision": 0.7043478260869566,
+          "recall": 0.675,
+          "f1": 0.6893617021276596,
+          "support": 120
+        },
+        {
+          "class": "money_transfer",
+          "precision": 0.7938144329896907,
+          "recall": 0.6416666666666667,
+          "f1": 0.7096774193548386,
+          "support": 120
+        }
+      ],
+      "labels": [
+        "credit_reporting",
+        "debt_collection",
+        "credit_card",
+        "prepaid_card",
+        "checking_savings",
+        "mortgage",
+        "student_loan",
+        "vehicle_loan",
+        "personal_loan",
+        "money_transfer"
+      ],
+      "confusion": [
+        [
+          90,
+          10,
+          7,
+          0,
+          1,
+          0,
+          1,
+          9,
+          2,
+          0
+        ],
+        [
+          35,
+          70,
+          7,
+          0,
+          1,
+          0,
+          1,
+          2,
+          4,
+          0
+        ],
+        [
+          9,
+          7,
+          85,
+          6,
+          7,
+          1,
+          0,
+          1,
+          3,
+          1
+        ],
+        [
+          1,
+          0,
+          3,
+          106,
+          6,
+          0,
+          0,
+          1,
+          0,
+          3
+        ],
+        [
+          2,
+          2,
+          6,
+          8,
+          93,
+          0,
+          0,
+          0,
+          3,
+          6
+        ],
+        [
+          2,
+          2,
+          0,
+          0,
+          2,
+          104,
+          1,
+          2,
+          6,
+          1
+        ],
+        [
+          2,
+          0,
+          0,
+          0,
+          0,
+          2,
+          100,
+          1,
+          4,
+          1
+        ],
+        [
+          12,
+          5,
+          2,
+          0,
+          2,
+          0,
+          0,
+          85,
+          11,
+          3
+        ],
+        [
+          3,
+          11,
+          3,
+          1,
+          4,
+          3,
+          1,
+          8,
+          81,
+          5
+        ],
+        [
+          0,
+          0,
+          2,
+          5,
+          29,
+          2,
+          1,
+          3,
+          1,
+          77
+        ]
+      ],
+      "top3_accuracy": 0.9201680672268907
+    }
+  },
+  "load_seconds": 4.816311041940935,
+  "total_seconds": 1509.2099377498962,
+  "peak_memory_gb": 27.658141696,
+  "cpu_count": 28
+}
