@@ -1,0 +1,28 @@
+{
+  "settings": [
+    {
+      "classifier": "logreg",
+      "features": "word",
+      "alpha": 0.5,
+      "val_macro_f1": 0.7
+    },
+    {
+      "classifier": "logreg",
+      "features": "word",
+      "alpha": 0.25,
+      "val_macro_f1": 0.72
+    },
+    {
+      "classifier": "svm_calibrated",
+      "features": "word+char",
+      "alpha": 2.0,
+      "val_macro_f1": 0.75
+    },
+    {
+      "classifier": "svm_calibrated",
+      "features": "word+char",
+      "alpha": 1.0,
+      "val_macro_f1": 0.75
+    }
+  ]
+}

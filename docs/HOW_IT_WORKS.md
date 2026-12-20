@@ -91,7 +91,7 @@ Instead of just saying a random split flatters the model, we measure it. `splitg
 | | test macro F1 |
 |---|---|
 | time split | 0.751 |
-| random split, 5 seeds | 0.784 to 0.800, mean 0.793 |
+| random split, 5 seeds | 0.785 to 0.800, mean 0.793 |
 
 The random split reports about 0.04 more macro F1. The seeds differ from each other by a standard deviation of only 0.006, so this is a real gap, not luck. Nearly all of it is in two classes, credit reporting (+0.14) and debt collection (+0.14).
 
@@ -378,6 +378,25 @@ Three choices keep the report honest:
 The test renders the report from a 3-class fixture whose numbers can be checked by hand. For example, the TF-IDF confusion matrix [[3, 1, 1], [1, 3, 0], [0, 0, 3]] gives class a a precision of 3/4, a recall of 3/5 and an F1 of 2/3. The test then looks for the row `| a | 0.750 | 0.600 | 0.667 |` in the output.
 
 Writing the quotes turned up one wrong hand label. The note on complaint 8012801 had been copied from another complaint (7743307, a RefiJet car loan refinance). Its real text is about Cash App freezing a paycheck that was deposited into the app, filed as checking. That fits both the true and the predicted queue, so the label moved from third product to both products.
+
+### The README tables (`readme_tables.py`)
+
+The README has its own results tables, shorter than FINDINGS.md. They used to be typed in by hand after each run, and two numbers had drifted: the lowest random split macro F1 was written 0.784 when the json says 0.7845 (0.785 rounded), and the validation score of the drop mode was written 0.795 when the json says 0.7945 (0.794). Small, but a typed number can always be wrong.
+
+Now each table sits between two HTML comments that GitHub does not show:
+
+```
+<!-- results:bootstrap -->
+| test window macro F1 | point | 95 percent interval | bootstrap sd |
+...
+<!-- /results:bootstrap -->
+```
+
+`readme_tables.py` has one small function per name (`bootstrap`, `swaps`, `cost` and so on). Each reads the json files it needs and returns a markdown table. The script finds every marker pair, throws away whatever is between them and puts the fresh table there. Text outside the markers, including the sentences that explain the tables, is not touched. A marker with no writer, a start with no end, or the same name twice stops the script with an error instead of guessing.
+
+A few rules are in the code rather than in someone's head: the better model is in bold only when the two numbers print differently, lower is better for times, a tie in the tuning grid keeps the smaller alpha, and the swaps table reads each swap off both models' confusion matrices so a swap that is only in one model's top 5 still gets a count for the other.
+
+`python -m complaint_sorter.readme_tables --check` renders the tables and fails if the README differs, and CI runs it next to the FINDINGS check. The tests fill a small fixture README from hand-made results for two classes, for example a TF-IDF confusion matrix of [[3, 1], [2, 4]] must give checking_savings a precision of 3/5 and a recall of 3/4, and they check that a changed json or a hand edit inside a block makes `--check` fail.
 
 ## 16. The app (`predict.py`, `app/streamlit_app.py`)
 

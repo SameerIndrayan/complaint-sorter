@@ -1,0 +1,27 @@
+{
+  "test_rows": 10,
+  "models": {
+    "tfidf": {
+      "test_macro_f1": 0.696969696969697,
+      "test_accuracy": 0.7,
+      "test_top3_accuracy": 1.0,
+      "train_seconds": 10.0,
+      "single_latency": {
+        "p50_ms": 1.5,
+        "p95_ms": 3.0
+      },
+      "batch_per_second": 1000.0
+    },
+    "bert": {
+      "test_macro_f1": 0.696969696969697,
+      "test_accuracy": 0.7,
+      "test_top3_accuracy": 1.0,
+      "train_seconds": 300.0,
+      "single_latency": {
+        "p50_ms": 6.0,
+        "p95_ms": 9.0
+      },
+      "batch_per_second": 250.0
+    }
+  }
+}
