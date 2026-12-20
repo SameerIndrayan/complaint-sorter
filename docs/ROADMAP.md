@@ -2,7 +2,6 @@
 
 The first session built the foundation on `main`: the data fetch script and committed extract, the label map, cleaning, the time split, the TF-IDF baseline, metrics, the benchmark, the Streamlit chat page, tests and CI. Everything below comes next, one pull request per item, in this order.
 
-19. **Add What I learned and Next steps to README**: Write two short README sections grounded in the measured results: what the comparison showed about TF-IDF vs a small transformer, the effect of the time split and the taxonomy drift, and what would come next (for example, a newer narrative source if the CFPB restores it).
 20. **Release v1.0.0**: Bump the version to 1.0.0 in pyproject.toml and __init__, move the Unreleased changelog entries under a 1.0.0 heading with the date, rerun run, bench and report so every committed result matches the release code, and write release notes.
 
 ## Done in the foundation
@@ -34,3 +33,4 @@ The first session built the foundation on `main`: the data fetch script and comm
 - Brought the architecture diagram and HOW_IT_WORKS up to date with the code. Every module in `src/complaint_sorter/` has a box in the README diagram and a section in HOW_IT_WORKS, the error groups have their own table with Wilson intervals, and `tests/test_docs.py` fails if a module or a group is missing.
 - Generated the README results tables (`readme_tables.py`). All 22 tables in the README results section are written from `docs/results` between marker comments, CI fails if one is stale, and the README has the CI badge. It fixed two hand-typed numbers (0.784 to 0.785, 0.795 to 0.794).
 - Added CHANGELOG.md in Keep a Changelog style, with a dated 0.1.0 heading for the foundation and an Unreleased section for everything since. `tests/test_changelog.py` fails if the newest version heading differs from pyproject.toml or `complaint_sorter.__version__`.
+- Wrote What I learned and Next steps in the README from the measured results: the TF-IDF vs small BERT tie, the random split gap, the taxonomy drift that did not hurt and what to run next. `tests/test_learned.py` fails if a number in either section is not in docs/results.
