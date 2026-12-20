@@ -137,10 +137,10 @@ Confidence is the probability of the top class. ECE is the expected calibration 
 
 | model | training time | one complaint, p50 / p95 | batch, complaints per second |
 |---|---|---|---|
-| TF-IDF SVM | 12.6 s | 2.18 ms / 4.03 ms | 1,590 |
-| small BERT | 378.3 s | 7.04 ms / 8.59 ms | 1,106 |
+| TF-IDF SVM | 13.1 s | 2.08 ms / 3.41 ms | 1,530 |
+| small BERT | 378.3 s | 8.06 ms / 9.63 ms | 1,208 |
 
-One run on Darwin arm64 with 28 CPUs, Python 3.12.14, PyTorch on 20 threads. Latency is 300 single complaints, throughput the whole test window. Timings change with hardware. The small BERT took 30 times as long to train.
+One run on Darwin arm64 with 28 CPUs, Python 3.12.14, PyTorch on 20 threads. Latency is 300 single complaints, throughput the whole test window. Timings change with hardware. The small BERT took 29 times as long to train.
 
 ## Time split against a random split
 

@@ -23,7 +23,7 @@
       "last": "2024-02-07"
     }
   },
-  "train_seconds": 12.629308250034228,
+  "train_seconds": 13.128357542096637,
   "val": {
     "n": 600,
     "accuracy": 0.8,
@@ -450,6 +450,6 @@
     ],
     "top3_accuracy": 0.9201680672268907
   },
-  "data": "data/extract/complaints_sample.csv.gz",
-  "settings_from": "docs/results/tuning.json"
+  "settings_from": "docs/results/tuning.json",
+  "data": "data/extract/complaints_sample.csv.gz"
 }

@@ -1,8 +1,6 @@
 # Roadmap
 
-The first session built the foundation on `main`: the data fetch script and committed extract, the label map, cleaning, the time split, the TF-IDF baseline, metrics, the benchmark, the Streamlit chat page, tests and CI. Everything below comes next, one pull request per item, in this order.
-
-20. **Release v1.0.0**: Bump the version to 1.0.0 in pyproject.toml and __init__, move the Unreleased changelog entries under a 1.0.0 heading with the date, rerun run, bench and report so every committed result matches the release code, and write release notes.
+The first session built the foundation on `main`: the data fetch script and committed extract, the label map, cleaning, the time split, the TF-IDF baseline, metrics, the benchmark, the Streamlit chat page, tests and CI. Every planned item after it is done and released as 1.0.0. Ideas past the release are in the Next steps section of the README.
 
 ## Done in the foundation
 
@@ -20,8 +18,8 @@ The first session built the foundation on `main`: the data fetch script and comm
 - Measured how much a random split inflates the scores (`splitgap.py`). Random splits of the same sizes score 0.793 test macro F1 on average against 0.751 on the time split.
 - Mapped CFPB issue names across the taxonomy changes (`labels.py`, checked by `issues.py`). 236 (product, issue) names go to 72 stable issues or an explicit drop. In the test window, issue names new to the train window fall from 6.4 to 0.2 percent of complaints.
 - Predicted the issue within the predicted product (`issue_model.py`), one TF-IDF logistic regression per product class. Test issue top-1 and top-3 are 0.603 and 0.889 with the true product and 0.476 and 0.686 with the predicted product.
-- Fine-tuned the small BERT on CPU (`transformer.py`), 4 layers and 256 hidden, max length 256, seed 0. Test macro F1 is 0.743 against 0.751 for TF-IDF, with 378 s of training against 12.6 s.
-- Benchmarked both models side by side (`bench.py`). On 20 PyTorch threads BERT takes 7.04 ms per complaint and 1,106 complaints/s in batch against 2.18 ms and 1,590/s for TF-IDF, with 378 s of training against 12.6 s.
+- Fine-tuned the small BERT on CPU (`transformer.py`), 4 layers and 256 hidden, max length 256, seed 0. Test macro F1 is 0.743 against 0.751 for TF-IDF, with 378 s of training against 13.1 s.
+- Benchmarked both models side by side (`bench.py`). On 20 PyTorch threads BERT takes 8.06 ms per complaint and 1,208 complaints/s in batch against 2.08 ms and 1,530/s for TF-IDF, with 378 s of training against 13.1 s (numbers from the 1.0.0 rerun).
 - Put a paired bootstrap interval on the macro F1 gap (`evaluate.paired_bootstrap`, `bootstrap.py`). Over 10,000 resamples of the 1,190 test complaints, TF-IDF minus BERT is +0.0082 with a 95 percent interval of -0.0123 to +0.0290, so the gap is within noise.
 - Measured calibration on the test window (`evaluate.expected_calibration_error`, `calibration.py`). With 10 equal-width bins, ECE is 0.084 for TF-IDF and 0.058 for BERT. TF-IDF is underconfident (mean confidence 0.666 against 0.749 accuracy) because of the one-vs-rest sigmoids in `CalibratedClassifierCV`, BERT is overconfident between 0.6 and 0.9. Reliability curves are in `docs/figures`.
 - Drew row-normalised confusion matrices for both models from the saved results json (`confusion_figure.py`), in `docs/figures`. The biggest swaps are the same for both: 35 of 120 debt collection complaints called credit reporting, and 29 (TF-IDF) or 30 (BERT) of 120 money transfer complaints called checking or savings.
@@ -34,3 +32,4 @@ The first session built the foundation on `main`: the data fetch script and comm
 - Generated the README results tables (`readme_tables.py`). All 22 tables in the README results section are written from `docs/results` between marker comments, CI fails if one is stale, and the README has the CI badge. It fixed two hand-typed numbers (0.784 to 0.785, 0.795 to 0.794).
 - Added CHANGELOG.md in Keep a Changelog style, with a dated 0.1.0 heading for the foundation and an Unreleased section for everything since. `tests/test_changelog.py` fails if the newest version heading differs from pyproject.toml or `complaint_sorter.__version__`.
 - Wrote What I learned and Next steps in the README from the measured results: the TF-IDF vs small BERT tie, the random split gap, the taxonomy drift that did not hurt and what to run next. `tests/test_learned.py` fails if a number in either section is not in docs/results.
+- Released 1.0.0 on 2026-12-20. Version 1.0.0 in pyproject.toml and `complaint_sorter.__version__`, the Unreleased entries moved under a dated 1.0.0 heading in CHANGELOG.md, run, bench and report rerun on the release code (same scores, new timings), and release notes in `docs/releases/v1.0.0.md`.

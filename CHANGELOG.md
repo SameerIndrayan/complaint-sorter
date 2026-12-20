@@ -4,6 +4,10 @@ All notable changes to this project are written down here. The format follows [K
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-20
+
+The design is complete: both product models, the issue model, the bootstrap, calibration, error analysis, the generated report and the chat page. Release notes are in [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md).
+
 - Tune the TF-IDF baseline on the validation window: `python -m complaint_sorter.tune` tries logistic regression and a calibrated linear SVM, word-only and word+char features and several alpha values, writes every score to docs/results/tuning.json, and `run.py` now trains the setting with the best validation macro F1. ([#21])
 - Measure the XXXX redaction ablation: `python -m complaint_sorter.ablation` trains the tuned baseline with keep, mask and drop on the same rows and writes macro and per-class F1 per mode to docs/results/redaction_ablation.json. The three modes land within 0.0014 test macro F1 of each other. ([#22])
 - Measure the random split gap: `python -m complaint_sorter.splitgap` scores the tuned baseline on the time split and on 5 random splits with the same window sizes and writes both to docs/results/split_gap.json. Random splits report 0.793 test macro F1 on average, 0.041 above the 0.751 of the time split. ([#23])
@@ -23,6 +27,7 @@ All notable changes to this project are written down here. The format follows [K
 - README results tables are generated, not typed: `python -m complaint_sorter.readme_tables` writes the 22 tables in the README results section from docs/results between marker comments, `--check` fails if one differs and CI runs it, and the README has a CI status badge. Rendering fixed two hand-typed numbers (lowest random split macro F1 0.785, not 0.784, and drop mode validation macro F1 0.794, not 0.795). The old fixed setting's benchmark is kept as docs/results/pre_tuning_bench.json for the before-tuning column. ([#37])
 - Version headings in CHANGELOG.md: the foundation is now listed under a dated 0.1.0 heading below Unreleased, each heading links to its code on GitHub, and a test fails if the newest version differs from pyproject.toml or `complaint_sorter.__version__`. ([#38])
 - What I learned and Next steps in the README: what the TF-IDF vs small BERT comparison, the random split gap and the taxonomy drift showed, and what would come next, such as rerunning the time split on newer months if the CFPB publishes narratives again. A test fails if a number in either section is not in docs/results. ([#39])
+- Release 1.0.0: the version in pyproject.toml and `complaint_sorter.__version__` is 1.0.0, and run, bench (20 threads and 1 thread) and report were rerun on the release code. Every score came out the same, only the timings moved: the TF-IDF SVM now trains in 13.1 s against 378 s for BERT and takes 2.08 ms per complaint against 8.06 ms, and the README, HOW_IT_WORKS and roadmap quote the new numbers. Release notes in docs/releases/v1.0.0.md. ([#40])
 
 ## [0.1.0] - 2026-12-19
 
@@ -38,5 +43,6 @@ The foundation: one thin end-to-end run from the raw CFPB export to measured pro
 - Streamlit chat page: `app/streamlit_app.py` routes one pasted complaint to a product with top-3 confidence and the driving terms.
 - Tests and CI: offline pytest suite, and a GitHub Actions workflow on push and pull request that runs the tests and trains and benchmarks the baseline.
 
-[Unreleased]: https://github.com/SameerIndrayan/complaint-sorter/compare/57a3f1c...HEAD
+[Unreleased]: https://github.com/SameerIndrayan/complaint-sorter/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/SameerIndrayan/complaint-sorter/compare/57a3f1c...v1.0.0
 [0.1.0]: https://github.com/SameerIndrayan/complaint-sorter/tree/57a3f1c

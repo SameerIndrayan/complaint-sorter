@@ -154,9 +154,9 @@ The chosen setting is the calibrated linear SVM on word+char features with alpha
 | accuracy | 0.749 | 0.741 |
 | top-3 accuracy | 0.920 | 0.923 |
 | validation window macro F1 | 0.800 | 0.781 |
-| training time | 12.6 s | 21.5 s |
-| latency, one complaint at a time, p50 / p95 | 2.18 ms / 4.03 ms | 0.96 ms / 2.31 ms |
-| batch throughput | 1,590 complaints/s | 1,656 complaints/s |
+| training time | 13.1 s | 21.5 s |
+| latency, one complaint at a time, p50 / p95 | 2.08 ms / 3.41 ms | 0.96 ms / 2.31 ms |
+| batch throughput | 1,530 complaints/s | 1,656 complaints/s |
 
 <!-- /results:tuned_vs_before -->
 
@@ -273,7 +273,7 @@ One person labelled the sample, once, with no second labeller, so the groups car
 | top-3 accuracy | 0.920 | **0.921** |
 | weighted F1 | **0.750** | 0.742 |
 | validation window macro F1 | **0.800** | 0.766 |
-| training time | **12.6 s** | 378.3 s |
+| training time | **13.1 s** | 378.3 s |
 | scoring the 1,190 test complaints |  | 1.1 s |
 
 <!-- /results:bert_vs_tfidf -->
@@ -297,7 +297,7 @@ Per class on the test window:
 
 <!-- /results:bert_per_class -->
 
-On this extract the small BERT does not beat TF-IDF: 0.008 lower macro F1 for about 30 times the training time. It is better on vehicle loans, credit reporting and debt collection and worse on prepaid cards and checking and savings. Both models make the same two biggest mistakes (35 debt collection complaints called credit reporting, and 29 or 30 money transfer complaints called checking or savings), which points at the labels and overlapping products more than at the model. The 0.008 gap is within noise for 1,190 test complaints (paired bootstrap below).
+On this extract the small BERT does not beat TF-IDF: 0.008 lower macro F1 for about 29 times the training time. It is better on vehicle loans, credit reporting and debt collection and worse on prepaid cards and checking and savings. Both models make the same two biggest mistakes (35 debt collection complaints called credit reporting, and 29 or 30 money transfer complaints called checking or savings), which points at the labels and overlapping products more than at the model. The 0.008 gap is within noise for 1,190 test complaints (paired bootstrap below).
 
 Two things hold BERT back here. 36.5 percent of the training complaints are longer than 256 tokens and lose their end, while TF-IDF reads everything. And 840 complaints per class is not much for fine-tuning. Validation macro F1 was still rising at epoch 4 (0.703, 0.731, 0.762, 0.766), so an 8 epoch run was tried too: its best validation score was 0.767 at epoch 6, only 0.0016 higher, for twice the time, so 4 epochs stays the default ([docs/results/bert_product_8_epochs.json](docs/results/bert_product_8_epochs.json)).
 
@@ -365,10 +365,10 @@ Some caveats on the numbers. ECE depends on the bins: BERT's moves from 0.040 wi
 | macro F1 | **0.751** | 0.743 |
 | accuracy | **0.749** | 0.740 |
 | top-3 accuracy | 0.920 | **0.921** |
-| training time | **12.6 s** | 378.3 s |
-| latency, one complaint at a time, p50 / p95 | **2.18 ms / 4.03 ms** | 7.04 ms / 8.59 ms |
-| batch throughput | **1,590 complaints/s** | 1,106 complaints/s |
-| time to score the test window in batch | **0.75 s** | 1.08 s |
+| training time | **13.1 s** | 378.3 s |
+| latency, one complaint at a time, p50 / p95 | **2.08 ms / 3.41 ms** | 8.06 ms / 9.63 ms |
+| batch throughput | **1,530 complaints/s** | 1,208 complaints/s |
+| time to score the test window in batch | **0.78 s** | 0.99 s |
 
 <!-- /results:cost -->
 
@@ -378,14 +378,14 @@ The same run with `--threads 1`, closer to a small one-core server ([docs/result
 
 | metric (test window) | tuned TF-IDF SVM | small BERT |
 |---|---|---|
-| latency, one complaint at a time, p50 / p95 | **2.13 ms / 3.54 ms** | 3.85 ms / 6.04 ms |
-| batch throughput | **1,581 complaints/s** | 442 complaints/s |
+| latency, one complaint at a time, p50 / p95 | **2.11 ms / 3.55 ms** | 3.39 ms / 5.36 ms |
+| batch throughput | **1,643 complaints/s** | 470 complaints/s |
 
 <!-- /results:cost_1_thread -->
 
-TF-IDF is cheaper on every count: 30 times less training time, 1.8 times (1 thread) to 3.2 times (20 threads) lower latency per complaint, and 1.4 times (20 threads) to 3.6 times (1 thread) the batch throughput, for 0.008 more macro F1, a gap the bootstrap puts within noise. BERT is still fast in absolute terms. A few milliseconds per complaint is far below what a person routing complaints would notice, so with accuracy tied, the choice at this scale comes down to the 30 times training cost on every retrain, not to serving speed.
+TF-IDF is cheaper on every count: 29 times less training time, 1.6 times (1 thread) to 3.9 times (20 threads) lower latency per complaint, and 1.3 times (20 threads) to 3.5 times (1 thread) the batch throughput, for 0.008 more macro F1, a gap the bootstrap puts within noise. BERT is still fast in absolute terms. A few milliseconds per complaint is far below what a person routing complaints would notice, so with accuracy tied, the choice at this scale comes down to the 29 times training cost on every retrain, not to serving speed.
 
-One surprise: BERT answers a single complaint faster on 1 thread (3.85 ms) than on 20 (7.04 ms). A batch of one is too little work to split, and handing it out to 20 threads costs more than it saves. Batches are the other way round, 1,106 vs 442 complaints per second. TF-IDF does not use PyTorch, so its numbers barely move between the two runs. A second run of each BERT setting gave 8.01 ms and 1,089 per second on 20 threads and 3.98 ms and 427 per second on 1 thread, so the pattern holds, and differences of 10 percent between runs are noise.
+One surprise: BERT answers a single complaint faster on 1 thread (3.39 ms) than on 20 (8.06 ms). A batch of one is too little work to split, and handing it out to 20 threads costs more than it saves. Batches are the other way round, 1,208 vs 470 complaints per second. TF-IDF does not use PyTorch, so its numbers barely move between the two runs. The two runs before this one gave 7.04 ms and 8.01 ms and 1,106 and 1,089 per second on 20 threads, and 3.85 ms and 3.98 ms and 442 and 427 per second on 1 thread, so the pattern holds, and differences of 10 percent between runs are noise.
 
 ### Full data: the natural class mix
 
@@ -643,11 +643,13 @@ The full run writes to `docs/results/full/` and `artifacts/full/`, so the extrac
 
 How the pieces work, in plain terms: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
 
+The current version is 1.0.0. What changed in each version is in [CHANGELOG.md](CHANGELOG.md), and the 1.0.0 release notes are in [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md).
+
 ## What I learned
 
 Every number here is in docs/results, and a test checks that.
 
-- **The small transformer did not beat TF-IDF here.** On the test window the TF-IDF SVM gets 0.751 macro F1 and the small BERT 0.743. The paired bootstrap puts the gap at +0.008 with a 95 percent interval of -0.012 to +0.029, so on 1,190 test complaints I cannot call either one better. BERT took 378 s to train against 12.6 s and 7.04 ms per complaint against 2.18 ms. On this data and at this size, the cheap model is the sensible default. That is a statement about a 4 layer model fine-tuned on CPU with untuned settings, not about transformers in general.
+- **The small transformer did not beat TF-IDF here.** On the test window the TF-IDF SVM gets 0.751 macro F1 and the small BERT 0.743. The paired bootstrap puts the gap at +0.008 with a 95 percent interval of -0.012 to +0.029, so on 1,190 test complaints I cannot call either one better. BERT took 378 s to train against 13.1 s and 8.06 ms per complaint against 2.08 ms. On this data and at this size, the cheap model is the sensible default. That is a statement about a 4 layer model fine-tuned on CPU with untuned settings, not about transformers in general.
 - **The two models mostly fail on the same complaints.** 225 test complaints are wrong for both, 179 of them with the same wrong class, against 84 that only TF-IDF gets right and 74 that only BERT gets right. Debt collection called credit reporting is the biggest swap for both, 35 of 120. Two quite different models making the same mistake points at the text or the label more than at either model, which the hand labels below bear out.
 - **Many errors are label questions, not model mistakes.** Of 100 TF-IDF errors read by hand, 22 were mainly about the predicted product but filed under another one and 21 were about both products, against 19 clear model misses. The labels are what consumers picked on the form, so part of the remaining error is not reachable by a better model.
 - **A random split would have flattered the model.** The same setting gets 0.793 macro F1 on random splits of the same sizes against 0.751 on the newest months, a gap of +0.041. The smallest of the 5 random gaps is 0.033, so it is not seed noise. Most of the gap is in credit reporting and debt collection (per-class table above), which get only 0.652 and 0.617 F1 on the time split.

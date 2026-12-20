@@ -116,3 +116,10 @@ def test_every_number_is_in_results(heading):
 def test_sections_sit_before_limitations():
     text = README.read_text()
     assert text.index("## What I learned") < text.index("## Next steps") < text.index("## Limitations")
+
+
+def test_release_notes_results_are_in_results():
+    numbers, strings = load_results(RESULTS)
+    text = section((ROOT / "docs" / "releases" / "v1.0.0.md").read_text(), "Results at release")
+    assert len(tokens(text)[2]) > 20  # the section is mostly numbers, so the check is not empty
+    assert missing(text, numbers, strings) == []
