@@ -1,5 +1,7 @@
 # complaint-sorter
 
+[![ci](https://github.com/SameerIndrayan/complaint-sorter/actions/workflows/ci.yml/badge.svg)](https://github.com/SameerIndrayan/complaint-sorter/actions/workflows/ci.yml)
+
 Routes free-text consumer finance complaints from the public CFPB Consumer Complaint Database to a product queue and an issue queue inside that product, and measures how well that works on complaints newer than anything the model was trained on.
 
 ![Streamlit chat page routing a debt collection complaint from the test window with the TF-IDF model](docs/screenshot_chat.png)
@@ -85,9 +87,11 @@ flowchart TB
     subgraph reporting [report and figures]
         CF[confusion_figure.py<br/>row-normalised matrix per model]
         RP[report.py<br/>renders docs/FINDINGS.md]
+        RT[readme_tables.py<br/>README tables between markers]
     end
     R --> CF
     R --> RP
+    R --> RT
     HL --> RP
     CF --> FG[(docs/figures)]
     CA --> FG
@@ -116,13 +120,18 @@ python -m complaint_sorter.ablation
 python -m complaint_sorter.splitgap
 python -m complaint_sorter.issues --raw-dir data/raw
 python -m complaint_sorter.report
+python -m complaint_sorter.readme_tables
 ```
+
+Every table in this section is written by `python -m complaint_sorter.readme_tables` from the json files in `docs/results`, between hidden marker comments named after each table, so none of them is typed by hand. CI runs it with `--check` and fails if a table no longer matches the committed json.
 
 The same results in one report, with full confusion matrices, the calibration bins and quoted complaints: [docs/FINDINGS.md](docs/FINDINGS.md).
 
 ### Tuning on the validation window
 
 Validation window: 600 complaints from 2023-07-01 to 2023-09-30. Macro F1 for each setting (alpha is the regularisation strength, `C = 1/alpha`):
+
+<!-- results:tuning -->
 
 | classifier | features | alpha values tried | best alpha | val macro F1 at best |
 |---|---|---|---|---|
@@ -131,9 +140,13 @@ Validation window: 600 complaints from 2023-07-01 to 2023-09-30. Macro F1 for ea
 | linear SVM, calibrated | word | 0.5, 1, 2, 4, 8 | 0.5 | 0.794 |
 | linear SVM, calibrated | word+char | 0.5, 1, 2, 4, 8 | 2 | **0.800** |
 
+<!-- /results:tuning -->
+
 The chosen setting is the calibrated linear SVM on word+char features with alpha 2. The old fixed setting (logistic regression, word+char, alpha 0.25) scored 0.781. With either feature set the best SVM beat the best logistic regression, and adding character n-grams raised the best score of both classifiers. Inside the best row the five alphas are within 0.003 of each other, so the alpha choice there is close to noise on 600 complaints. Logistic regression on word+char tied at alpha 0.0625 and 0.125 to four decimals. Every setting is in [docs/results/tuning.json](docs/results/tuning.json).
 
 ### Test window, tuned model
+
+<!-- results:tuned_vs_before -->
 
 | metric (test window) | tuned: calibrated linear SVM | before tuning: logistic regression, alpha 0.25 |
 |---|---|---|
@@ -145,11 +158,15 @@ The chosen setting is the calibrated linear SVM on word+char features with alpha
 | latency, one complaint at a time, p50 / p95 | 2.18 ms / 4.03 ms | 0.96 ms / 2.31 ms |
 | batch throughput | 1,590 complaints/s | 1,656 complaints/s |
 
+<!-- /results:tuned_vs_before -->
+
 Tuning moved test macro F1 up by 0.006, much less than the 0.019 gain on validation. Part of the validation gain was picking the best of 20 on the same 600 complaints. Top-3 accuracy fell slightly. One complaint takes about twice as long because the calibrated model averages three SVMs, one per calibration fold. That is still a few milliseconds.
 
-Timings are from one run on an Apple arm64 machine (28 CPUs, Python 3.12). They will differ on other hardware.
+Timings are from one run on an Apple arm64 machine (28 CPUs, Python 3.12). They will differ on other hardware. The before-tuning column is the benchmark of the old fixed setting, run before `tune.py` existed and kept in [docs/results/pre_tuning_bench.json](docs/results/pre_tuning_bench.json). Its validation score is that setting's row in `tuning.json`.
 
 Per class on the test window, tuned model:
+
+<!-- results:tfidf_per_class -->
 
 | class | precision | recall | F1 | support |
 |---|---|---|---|---|
@@ -164,6 +181,8 @@ Per class on the test window, tuned model:
 | personal_loan | 0.704 | 0.675 | 0.689 | 120 |
 | money_transfer | 0.794 | 0.642 | 0.710 | 120 |
 
+<!-- /results:tfidf_per_class -->
+
 The two largest confusions in the test window are debt collection complaints predicted as credit reporting (35 of 120) and money transfer complaints predicted as checking or savings (29 of 120). The error analysis below reads real examples of both.
 
 The row-normalised confusion matrix of the tuned model on the test window. Each row is one true class and sums to 100, so the diagonal is the recall of the class and every other cell is the percent of that class sent to the wrong queue. Empty cells had no complaints.
@@ -172,15 +191,19 @@ The row-normalised confusion matrix of the tuned model on the test window. Each 
 
 `python -m complaint_sorter.confusion_figure` draws it from the confusion matrix saved in [docs/results/baseline_product.json](docs/results/baseline_product.json), so no model is loaded or retrained. It draws the small BERT one the same way ([docs/figures/confusion_bert.png](docs/figures/confusion_bert.png)) and writes the five biggest swaps of each model to [docs/results/confusion.json](docs/results/confusion.json):
 
+<!-- results:swaps -->
+
 | biggest swaps, test window | tuned TF-IDF SVM | small BERT |
 |---|---|---|
 | debt collection called credit reporting | 35 of 120 (29.2%) | 35 of 120 (29.2%) |
 | money transfer called checking or savings | 29 of 120 (24.2%) | 30 of 120 (25.0%) |
 | vehicle loan called credit reporting | 12 of 120 (10.0%) | 12 of 120 (10.0%) |
-| checking or savings called prepaid card | 8 of 120 (6.7%) | 13 of 120 (10.8%) |
 | vehicle loan called personal loan | 11 of 120 (9.2%) | 5 of 120 (4.2%) |
 | personal loan called debt collection | 11 of 120 (9.2%) | 5 of 120 (4.2%) |
+| checking or savings called prepaid card | 8 of 120 (6.7%) | 13 of 120 (10.8%) |
 | personal loan called vehicle loan | 8 of 120 (6.7%) | 12 of 120 (10.0%) |
+
+<!-- /results:swaps -->
 
 The swaps are not symmetric. For the tuned model, 29 percent of debt collection goes to credit reporting but only 8 percent of credit reporting (10 of 120) goes the other way, and 24 percent of money transfer goes to checking or savings against 5 percent (6 of 120) back. So the model is not confusing two look-alike classes at random. It pulls complaints toward the class whose words they share: a collection on a credit report reads like a credit reporting complaint, and a payment app transfer that left a bank account reads like a checking complaint.
 
@@ -197,6 +220,8 @@ The swaps are not symmetric. For the tuned model, 29 percent of debt collection 
 
 A tag only points at a cause if tagged complaints go wrong more often than untagged ones. The last two rules need the prediction, so they can only fire on errors. For the base rate the script uses the same ideas without the prediction (strong terms from any two classes, an issue name that exists under any other product):
 
+<!-- results:rule_tags -->
+
 | rule, TF-IDF, test window | errors tagged (of 299) | error rate with the tag | error rate without |
 |---|---|---|---|
 | taxonomy drift (480 complaints) | 118 | 24.6% | 25.5% |
@@ -204,19 +229,25 @@ A tag only points at a cause if tagged complaints go wrong more often than untag
 | multi product / strong terms from two classes (137) | 21 | 28.5% | 24.7% |
 | near duplicate issue / issue name under another product (652) | 52 | 24.1% | 26.4% |
 
+<!-- /results:rule_tags -->
+
 Taxonomy drift does not raise the error rate: the label map carries the renamed products. Heavy redaction does, by 13 points for TF-IDF and 6 for BERT (31.3% vs 25.2%). Strong terms from two classes raise it a little. The issue rule has no base rate effect, because the shared credit report issues are filed under almost every product, but it tags 52 errors. 126 TF-IDF errors carry no tag at all.
 
 **Hand labels.** 100 of the 299 TF-IDF errors were drawn at random (seed 0) and each was read in full and put into one cause group, with a short note per complaint, in [docs/results/error_sample.csv](docs/results/error_sample.csv). The script computes the shares from that file. Intervals are Wilson 95 percent intervals for a share of 100.
 
+<!-- results:hand_labels -->
+
 | cause (hand label) | errors | 95% interval | median TF-IDF confidence | BERT right on these |
 |---|---|---|---|---|
 | filed elsewhere: the text is about the predicted product, the consumer picked another one | 22 | 15% to 31% | 0.66 | 2 |
-| vague: too short, too general, or a legal template with no product in it | 21 | 14% to 30% | 0.35 | 3 |
 | both products: the text is about the true and the predicted product, either queue fits | 21 | 14% to 30% | 0.58 | 6 |
+| vague: too short, too general, or a legal template with no product in it | 21 | 14% to 30% | 0.35 | 3 |
 | model miss: the product is clear from the text | 19 | 13% to 28% | 0.41 | 11 |
 | redaction: the word that names the product, app or card is `XXXX` | 7 | 3% to 14% | 0.43 | 1 |
 | third product: the text is about a product that is neither the true nor the predicted one | 6 | 3% to 12% | 0.55 | 0 |
 | shared issue: a credit report issue filed under a lender product | 4 | 2% to 10% | 0.80 | 0 |
+
+<!-- /results:hand_labels -->
 
 What this says:
 
@@ -233,6 +264,8 @@ One person labelled the sample, once, with no second labeller, so the groups car
 
 `python -m complaint_sorter.transformer` fine-tunes the 4-layer small BERT on the same 8,400 training complaints (the cap of 1000 per class does not bite on the extract) and scores the same test window. Max length 256 tokens, batch 32, learning rate 1e-4 with 10 percent warmup, 4 epochs, seed 0.
 
+<!-- results:bert_vs_tfidf -->
+
 | metric (test window) | tuned TF-IDF SVM | small BERT |
 |---|---|---|
 | macro F1 | **0.751** | 0.743 |
@@ -240,10 +273,14 @@ One person labelled the sample, once, with no second labeller, so the groups car
 | top-3 accuracy | 0.920 | **0.921** |
 | weighted F1 | **0.750** | 0.742 |
 | validation window macro F1 | **0.800** | 0.766 |
-| training time | **12.6 s** | 378 s |
-| scoring the 1,190 test complaints | | 1.1 s |
+| training time | **12.6 s** | 378.3 s |
+| scoring the 1,190 test complaints |  | 1.1 s |
+
+<!-- /results:bert_vs_tfidf -->
 
 Per class on the test window:
+
+<!-- results:bert_per_class -->
 
 | class | TF-IDF F1 | BERT precision | BERT recall | BERT F1 | BERT minus TF-IDF |
 |---|---|---|---|---|---|
@@ -258,6 +295,8 @@ Per class on the test window:
 | personal_loan | 0.689 | 0.717 | 0.675 | 0.695 | +0.006 |
 | money_transfer | 0.710 | 0.743 | 0.650 | 0.693 | -0.016 |
 
+<!-- /results:bert_per_class -->
+
 On this extract the small BERT does not beat TF-IDF: 0.008 lower macro F1 for about 30 times the training time. It is better on vehicle loans, credit reporting and debt collection and worse on prepaid cards and checking and savings. Both models make the same two biggest mistakes (35 debt collection complaints called credit reporting, and 29 or 30 money transfer complaints called checking or savings), which points at the labels and overlapping products more than at the model. The 0.008 gap is within noise for 1,190 test complaints (paired bootstrap below).
 
 Two things hold BERT back here. 36.5 percent of the training complaints are longer than 256 tokens and lose their end, while TF-IDF reads everything. And 840 complaints per class is not much for fine-tuning. Validation macro F1 was still rising at epoch 4 (0.703, 0.731, 0.762, 0.766), so an 8 epoch run was tried too: its best validation score was 0.767 at epoch 6, only 0.0016 higher, for twice the time, so 4 epochs stays the default ([docs/results/bert_product_8_epochs.json](docs/results/bert_product_8_epochs.json)).
@@ -268,11 +307,15 @@ The weights come from the Hugging Face repo at a pinned commit that holds them a
 
 `python -m complaint_sorter.bootstrap` loads both saved models and predicts the 1,190 test complaints once. Then it draws 10,000 resamples of 1,190 rows with replacement (seed 0) and scores both models on the same rows of each resample. The intervals are the 2.5th and 97.5th percentiles of the 10,000 values. From [docs/results/bootstrap.json](docs/results/bootstrap.json):
 
+<!-- results:bootstrap -->
+
 | test window macro F1 | point | 95 percent interval | bootstrap sd |
 |---|---|---|---|
 | tuned TF-IDF SVM | 0.7515 | 0.7262 to 0.7733 | 0.0120 |
 | small BERT | 0.7433 | 0.7181 to 0.7655 | 0.0123 |
 | TF-IDF minus BERT | +0.0082 | -0.0123 to +0.0290 | 0.0105 |
+
+<!-- /results:bootstrap -->
 
 The interval for the difference contains 0, so this test window cannot tell the two models apart on macro F1. TF-IDF is ahead in 78 percent of resamples. Complaint by complaint, 807 are right for both, 225 wrong for both, 84 right only for TF-IDF and 74 right only for BERT. A rerun with seed 1 moves every interval end by less than 0.0015.
 
@@ -286,6 +329,8 @@ The chat page shows a confidence next to the product. If the model says 0.8, abo
 
 Expected calibration error (ECE) puts the complaints into 10 equal-width bins by confidence, (0, 0.1], (0.1, 0.2] and so on up to (0.9, 1]. In each bin it takes the gap between the accuracy and the mean confidence, then averages the gaps weighted by how many complaints fall in each bin. 0 means the confidence is exactly as often right as it says. From [docs/results/calibration.json](docs/results/calibration.json):
 
+<!-- results:calibration -->
+
 | test window | tuned TF-IDF SVM | small BERT |
 |---|---|---|
 | accuracy | 0.749 | 0.740 |
@@ -295,6 +340,8 @@ Expected calibration error (ECE) puts the complaints into 10 equal-width bins by
 | worst bin gap (MCE), 10 bins | 0.185 | 0.188 |
 | Brier score | 0.3788 | 0.3924 |
 | log loss | 0.8575 | 0.8670 |
+
+<!-- /results:calibration -->
 
 ![Reliability curves of both models on the test window](docs/figures/reliability_both.png)
 
@@ -311,6 +358,8 @@ Some caveats on the numbers. ECE depends on the bins: BERT's moves from 0.040 wi
 
 `python -m complaint_sorter.bench` loads both saved models and times them with the same code on the 1,190 test complaints. Latency is one complaint per call, as in the chat page: 5 warmup calls, then the first 300 test complaints one by one. Throughput is the whole test window in one call (BERT splits it into batches of 64 inside), best of 3 passes. Training time is what `run.py` and `transformer.py` measured when the models were trained. From [docs/results/bench.json](docs/results/bench.json), PyTorch on its default 20 threads:
 
+<!-- results:cost -->
+
 | metric (test window) | tuned TF-IDF SVM | small BERT |
 |---|---|---|
 | macro F1 | **0.751** | 0.743 |
@@ -321,12 +370,18 @@ Some caveats on the numbers. ECE depends on the bins: BERT's moves from 0.040 wi
 | batch throughput | **1,590 complaints/s** | 1,106 complaints/s |
 | time to score the test window in batch | **0.75 s** | 1.08 s |
 
+<!-- /results:cost -->
+
 The same run with `--threads 1`, closer to a small one-core server ([docs/results/bench_1_thread.json](docs/results/bench_1_thread.json)):
+
+<!-- results:cost_1_thread -->
 
 | metric (test window) | tuned TF-IDF SVM | small BERT |
 |---|---|---|
 | latency, one complaint at a time, p50 / p95 | **2.13 ms / 3.54 ms** | 3.85 ms / 6.04 ms |
 | batch throughput | **1,581 complaints/s** | 442 complaints/s |
+
+<!-- /results:cost_1_thread -->
 
 TF-IDF is cheaper on every count: 30 times less training time, 1.8 times (1 thread) to 3.2 times (20 threads) lower latency per complaint, and 1.4 times (20 threads) to 3.6 times (1 thread) the batch throughput, for 0.008 more macro F1, a gap the bootstrap puts within noise. BERT is still fast in absolute terms. A few milliseconds per complaint is far below what a person routing complaints would notice, so with accuracy tied, the choice at this scale comes down to the 30 times training cost on every retrain, not to serving speed.
 
@@ -338,15 +393,21 @@ Every result above is on the extract, which caps each class at 60 complaints per
 
 Rows, from the 2020-01-01 to 2024-02-09 part of the export:
 
+<!-- results:full_windows -->
+
 | window | complaints in the shards | used | credit reporting share |
 |---|---|---|---|
 | train | 947,956 | 300,000, random sample | 63.9% available, 64.0% used |
 | validation | 129,361 | all | 72.7% |
 | test | 118,944 | all | 69.3% |
 
+<!-- /results:full_windows -->
+
 The train window is cut to 300,000 random complaints with `--max-train-rows 300000`. A first run on all 947,956 was still fitting the calibrated SVM when it hit the 2 hour limit of the session it ran in, and saved nothing. A plain random sample, not one per class, keeps the natural class mix. The validation and test windows are complete. The model settings are the ones tuned on the extract (calibrated linear SVM, word+char, alpha 2, balanced class weights) and the issue setting is the one the extract run picked, not searched again.
 
 Runtime on the same 28 CPU Apple arm64 machine: 3,212 s for the whole command (53.5 minutes), of which 1,244 s is fitting the product model, about 260 s cleaning and scoring the 248,305 validation and test complaints plus the comparisons below (which retrain the extract model), and 1,692 s the issue models. Peak memory was 27.7 GB. The product fit uses one core.
+
+<!-- results:full_compare -->
 
 | test window metric | full model, full test (118,944) | extract model, full test (118,944) | full model, extract test rows (1,190) | extract model, extract test rows (1,190) |
 |---|---|---|---|---|
@@ -354,6 +415,8 @@ Runtime on the same 28 CPU Apple arm64 machine: 3,212 s for the whole command (5
 | macro F1 | 0.740 | 0.640 | 0.678 | 0.751 |
 | weighted F1 | 0.876 | 0.818 | 0.676 | 0.750 |
 | top-3 accuracy | 0.978 | 0.938 | 0.893 | 0.920 |
+
+<!-- /results:full_compare -->
 
 The two middle columns are the same model trained on the other data, scored on the same rows, so each pair is a fair comparison. The 1,190 extract test complaints are all inside the full test window.
 
@@ -363,6 +426,8 @@ The two middle columns are the same model trained on the other data, scored on t
 - **The same confusions, worse.** Debt collection called credit reporting is 3,266 of 8,846 (36.9%) against 29.2% on the extract, credit card called credit reporting is 2,642 of 9,033 (29.2%), vehicle loan called credit reporting 514 of 1,726 (29.8%, 10.0% on the extract) and money transfer called checking or savings 547 of 2,126 (25.7%, 24.2% on the extract).
 
 Per class, full model on the full test window:
+
+<!-- results:full_per_class -->
 
 | class | precision | recall | F1 | support |
 |---|---|---|---|---|
@@ -377,6 +442,8 @@ Per class, full model on the full test window:
 | personal_loan | 0.655 | 0.402 | 0.498 | 1,027 |
 | money_transfer | 0.753 | 0.647 | 0.696 | 2,126 |
 
+<!-- /results:full_per_class -->
+
 Validation window: accuracy 0.903, macro F1 0.755.
 
 The issue models trained on the 299,990 train complaints whose issue maps to a stable issue. On the 118,938 such test complaints, top-1 and top-3 issue accuracy are 0.656 and 0.959 with the true product and 0.592 and 0.857 with the predicted product. The no-text baseline (the most common issue of the true product) gets 0.420 top-1. These are higher than the extract numbers (0.603 and 0.476 top-1) partly because 69% of the full test rows are credit reporting, so they are not a like-for-like comparison.
@@ -387,15 +454,21 @@ Raw numbers: [docs/results/full/baseline_product.json](docs/results/full/baselin
 
 `python -m complaint_sorter.splitgap` takes the 10,190 complaints the time split uses and deals them out at random into train, validation and test windows of the same sizes (8,400, 600 and 1,190), stratified on the class. It trains the tuned setting (calibrated linear SVM, word+char, alpha 2, mask) on the random train window and scores the random test window. This is repeated with 5 seeds. The time split model is trained and scored by the same code.
 
+<!-- results:split_gap -->
+
 | metric (test window) | time split | random split, mean of 5 seeds | random split range | gap (random minus time) |
 |---|---|---|---|---|
-| macro F1 | 0.751 | 0.793 | 0.784 to 0.800 | +0.041 |
+| macro F1 | 0.751 | 0.793 | 0.785 to 0.800 | +0.041 |
 | accuracy | 0.749 | 0.792 | 0.784 to 0.798 | +0.044 |
 | top-3 accuracy | 0.920 | 0.941 | 0.933 to 0.950 | +0.021 |
+
+<!-- /results:split_gap -->
 
 A random split would report about 0.79 macro F1 for a model that gets 0.75 on complaints newer than its training data. The gap is not seed noise: the 5 random seeds have a standard deviation of 0.006, and even the worst seed is 0.033 above the time split. A test checks that the random windows have the same sizes as the time windows and are drawn from exactly the same complaints.
 
 Per-class test F1 shows where the gap comes from:
+
+<!-- results:split_gap_per_class -->
 
 | class | time split | random split, mean of 5 seeds | gap |
 |---|---|---|---|
@@ -409,6 +482,8 @@ Per-class test F1 shows where the gap comes from:
 | student_loan | 0.930 | 0.922 | -0.009 |
 | personal_loan | 0.689 | 0.679 | -0.010 |
 | prepaid_card | 0.862 | 0.821 | -0.041 |
+
+<!-- /results:split_gap_per_class -->
 
 Most of it is in credit reporting and debt collection, the pair the time-split model mixes up most. The 2023 CFPB rename is not the reason. In the time test window 40.3 percent of complaints were filed under a product name that never appears in the training window (0 percent in every random split), but those complaints are not the hard ones: accuracy is 0.754 on the 480 complaints with a new name and 0.745 on the 710 with a name seen in training. Debt collection kept its name and is the weakest class. So the gap looks like drift in what people write about and how, which a random split hides by putting complaints from the newest months into training. Three classes score a little lower on the random split. Their changes are within about 0.04, which is about the per-class spread between seeds.
 
@@ -425,16 +500,22 @@ Logistic regression is used rather than the calibrated SVM because some issues h
 
 The baseline is the no-text guess: always the most common train issue (or the 3 most common) of the routed product.
 
+<!-- results:issue_summary -->
+
 | test window, 1,190 complaints | top-1 | top-3 | most common issue, top-1 | 3 most common issues, top-3 |
 |---|---|---|---|---|
 | issue model, true product | 0.603 | 0.889 | 0.434 | 0.774 |
 | issue model, predicted product | 0.476 | 0.686 | 0.339 | 0.597 |
+
+<!-- /results:issue_summary -->
 
 On the validation window (600 complaints) the same numbers are 0.640 and 0.907 with the true product and 0.517 and 0.733 with the predicted product.
 
 The product step costs more than the issue step loses. The product model gets 74.9 percent of test complaints right, so 0.749 is a ceiling on any routed score. On the complaints whose product was right, issue top-1 is 0.636, a little higher than the 0.603 over all complaints with the true product, so the complaints the product model gets wrong also tend to have harder issues. With the predicted product, top-3 (0.686) is below the no-text top-3 guess with the true product (0.774): a wrong product puts the complaint in a queue whose issue list does not contain the right answer at all.
 
 Per product on the test window (120 complaints each, 110 for student loans):
+
+<!-- results:issue_per_product -->
 
 | product | issues in train | top-1, true product | top-3, true product | top-1, predicted product | top-3, predicted product | most common issue, true product |
 |---|---|---|---|---|---|---|
@@ -448,6 +529,8 @@ Per product on the test window (120 complaints each, 110 for student loans):
 | prepaid_card | 6 | 0.633 | 0.933 | 0.600 | 0.850 | 0.300 |
 | student_loan | 4 | 0.827 | 0.991 | 0.745 | 0.900 | 0.764 |
 | vehicle_loan | 5 | 0.558 | 0.875 | 0.417 | 0.642 | 0.292 |
+
+<!-- /results:issue_per_product -->
 
 Debt collection is the weak spot again. With the true product its issue model is only 0.017 above always guessing "Attempts to collect debt not owed", and with the predicted product it scores lowest (0.325) because 35 of its 120 complaints go to credit reporting first. Credit reporting has a top-3 of 0.992 because three of its six issues (incorrect information, investigation, improper use) hold 822 of its 840 train complaints, but top-1 is 0.583: telling "incorrect information" from "the investigation of incorrect information" is hard from the text, as the consumer often describes both. Personal loans have the most issues (13) and the lowest top-1. Two test complaints have a stable issue the train window never had (the 2023 personal loan advertising and disclosure issues) and count as misses. Every number is in [docs/results/issue_model.json](docs/results/issue_model.json).
 
@@ -467,10 +550,14 @@ The screenshot at the top and this GIF come from the real page, not a mockup. `p
 
 `python -m complaint_sorter.issues --raw-dir data/raw` maps the issue of every complaint and counts what the table changes. These are the labels the issue model above trains on.
 
-| | complaints | issue name new to the train window (same product) | stable issue new to the train window |
+<!-- results:issue_drift -->
+
+|  | complaints | issue name new to the train window (same product) | stable issue new to the train window |
 |---|---|---|---|
 | validation window | 600 | 25 (4.2 percent) | 0 |
 | test window | 1,190 | 76 (6.4 percent) | 2 (0.2 percent) |
+
+<!-- /results:issue_drift -->
 
 The new names in the test window come from the August 2023 form change: "Problem with a company's investigation into an existing problem" under five products, "Repossession" for car loans (split out of "Struggling to pay your loan"), "Electronic communications" for debt collection (split out of "Communication tactics"), "Trouble accessing funds in your mobile or digital wallet", "Issue where my lender is my school" and two personal loan advertising and disclosure issues. Only the last two have no older issue to map to, which leaves the 2 complaints.
 
@@ -482,13 +569,19 @@ None of the 10,190 extract complaints lands on a dropped issue. On the whole exp
 
 Placeholders are common: 84.8 percent of train narratives, 79.3 percent of validation and 80.7 percent of test contain at least one `XX` placeholder.
 
+<!-- results:ablation -->
+
 | mode | val macro F1 | test macro F1 | test accuracy | test top-3 accuracy |
 |---|---|---|---|---|
 | keep (`XXXX` left as a word) | 0.802 | 0.753 | 0.750 | 0.916 |
 | mask (`_redacted_`, `_date_`, `_amount_`, the default) | 0.800 | 0.751 | 0.749 | 0.920 |
-| drop (placeholders removed) | 0.795 | 0.751 | 0.749 | 0.918 |
+| drop (placeholders removed) | 0.794 | 0.751 | 0.749 | 0.918 |
+
+<!-- /results:ablation -->
 
 Per-class F1 on the test window:
+
+<!-- results:ablation_per_class -->
 
 | class | keep | mask | drop |
 |---|---|---|---|
@@ -502,6 +595,8 @@ Per-class F1 on the test window:
 | vehicle_loan | 0.734 | 0.733 | 0.733 |
 | personal_loan | 0.692 | 0.689 | 0.695 |
 | money_transfer | 0.710 | 0.710 | 0.716 |
+
+<!-- /results:ablation_per_class -->
 
 The three modes are within 0.0014 test macro F1 of each other, so on this extract the redaction mode makes no real difference. A paired count on the 1,190 test complaints says the same: against mask, keep changes 24 predictions, gets 8 right that mask got wrong and 7 wrong that mask got right; drop changes 14 predictions, 6 each way. A likely reason: placeholders are in 76 to 90 percent of the complaints of every class in the extract, so a placeholder token gets a low IDF weight and says little about the class, whatever it is called. Mask stays the default. The tuned setting was picked with mask, which if anything favours mask, and it still did not come out ahead. One training narrative is empty after drop because it was only placeholders. All numbers are in [docs/results/redaction_ablation.json](docs/results/redaction_ablation.json).
 
@@ -530,6 +625,7 @@ python -m complaint_sorter.ablation      # keep vs mask vs drop on the same rows
 python -m complaint_sorter.splitgap      # time split vs 5 random splits of the same sizes, about 1.5 minutes here
 python -m complaint_sorter.issues        # issue table coverage and issue name drift on the extract
 python -m complaint_sorter.report        # write docs/FINDINGS.md from docs/results, about 1 s, --check only compares
+python -m complaint_sorter.readme_tables # rewrite the README results tables from docs/results, --check only compares
 streamlit run app/streamlit_app.py       # chat page at http://localhost:8501
 python -m complaint_sorter.capture       # screenshot and gif of the running chat page, needs the capture extra, about 12 s here
 ```

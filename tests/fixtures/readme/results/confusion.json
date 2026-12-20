@@ -1,0 +1,30 @@
+{
+  "models": {
+    "tfidf": {
+      "top_swaps": [
+        {
+          "true": "money_transfer",
+          "predicted": "checking_savings",
+          "count": 2,
+          "true_total": 6
+        },
+        {
+          "true": "checking_savings",
+          "predicted": "money_transfer",
+          "count": 1,
+          "true_total": 4
+        }
+      ]
+    },
+    "bert": {
+      "top_swaps": [
+        {
+          "true": "money_transfer",
+          "predicted": "checking_savings",
+          "count": 3,
+          "true_total": 6
+        }
+      ]
+    }
+  }
+}

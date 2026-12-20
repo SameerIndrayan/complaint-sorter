@@ -1,0 +1,28 @@
+{
+  "time": {
+    "test": {
+      "per_class_f1": {
+        "checking_savings": 0.6,
+        "money_transfer": 0.7
+      }
+    }
+  },
+  "random": {
+    "0": {
+      "test": {
+        "per_class_f1": {
+          "checking_savings": 0.7,
+          "money_transfer": 0.7
+        }
+      }
+    },
+    "1": {
+      "test": {
+        "per_class_f1": {
+          "checking_savings": 0.8,
+          "money_transfer": 0.6
+        }
+      }
+    }
+  }
+}

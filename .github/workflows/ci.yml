@@ -46,3 +46,6 @@ jobs:
 
       - name: findings report matches the committed results
         run: python -m complaint_sorter.report --check  # fails if docs/FINDINGS.md was edited by hand or not rerun after a results change
+
+      - name: readme tables match the committed results
+        run: python -m complaint_sorter.readme_tables --check  # fails if a readme results table was typed by hand or not rerun
