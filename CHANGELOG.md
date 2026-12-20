@@ -1,5 +1,7 @@
 # Changelog
 
+All notable changes to this project are written down here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version numbers follow [Semantic Versioning](https://semver.org/). The newest version heading always matches the version in pyproject.toml and `complaint_sorter.__version__`, and a test checks that.
+
 ## [Unreleased]
 
 - Tune the TF-IDF baseline on the validation window: `python -m complaint_sorter.tune` tries logistic regression and a calibrated linear SVM, word-only and word+char features and several alpha values, writes every score to docs/results/tuning.json, and `run.py` now trains the setting with the best validation macro F1. ([#21])
@@ -19,3 +21,20 @@
 - Screenshot and GIF of the real chat page: `python -m complaint_sorter.capture` starts the app, types test window complaint 7625159 into it in headless Chromium with Playwright for TF-IDF and then the small BERT, and saves docs/screenshot_chat.png and docs/chat.gif. Both are retaken from the current models and shown in the README. Playwright is an optional `capture` extra. ([#35])
 - Architecture diagram and HOW_IT_WORKS match the code: the README diagram is redrawn from the real imports with a box for every module (now including run.py and capture.py) and no planned edges, and docs/HOW_IT_WORKS.md has a section for every module, a step by step of the end-to-end run and a table of the seven hand-labelled error groups with counts, Wilson intervals, median confidence and how many BERT gets right. A test fails if a module is missing from either or the table drifts from docs/results/errors.json. ([#36])
 - README results tables are generated, not typed: `python -m complaint_sorter.readme_tables` writes the 22 tables in the README results section from docs/results between marker comments, `--check` fails if one differs and CI runs it, and the README has a CI status badge. Rendering fixed two hand-typed numbers (lowest random split macro F1 0.785, not 0.784, and drop mode validation macro F1 0.794, not 0.795). The old fixed setting's benchmark is kept as docs/results/pre_tuning_bench.json for the before-tuning column. ([#37])
+
+## [0.1.0] - 2026-12-19
+
+The foundation: one thin end-to-end run from the raw CFPB export to measured product routing on the newest months.
+
+- Fetch the data: `python -m complaint_sorter.fetch` downloads the February 2024 CFPB export with narratives from a CC0 parquet mirror and cuts a stratified extract of 10,190 complaints (at most 60 per class per quarter), committed under data/extract. `--check-official` shows the live CFPB file no longer has the narrative column.
+- Map products across the CFPB taxonomy changes: `labels.py` sends 21 raw product names from three generations of the taxonomy to 10 stable classes, with sub-product rules for the old mixed products, checked against a hand table.
+- Clean the redaction placeholders: `clean.py` keeps, masks or drops `XXXX`, `XX/XX/XXXX` and `{$250.00}` style amounts.
+- Split forward in time: `split.py` gives train 2020-01-01 to 2023-06-30, validation 2023-07-01 to 2023-09-30 and test 2023-10-01 to 2024-02-09, with a random split kept only for contrast.
+- TF-IDF baseline: word 1-2 grams and character 3-5 grams with a class-weighted logistic regression, top-3 classes and the terms that drove each prediction.
+- Metrics from scratch: `evaluate.py` computes per-class precision, recall and F1, macro and weighted F1, top-k accuracy and the confusion matrix, checked against a matrix worked out by hand.
+- End-to-end run and benchmark: `python -m complaint_sorter.run` trains and scores on the extract (test macro F1 0.745, accuracy 0.741, top-3 accuracy 0.923 on 1,190 test complaints) and `python -m complaint_sorter.bench` times single complaint latency and batch throughput of the saved model.
+- Streamlit chat page: `app/streamlit_app.py` routes one pasted complaint to a product with top-3 confidence and the driving terms.
+- Tests and CI: offline pytest suite, and a GitHub Actions workflow on push and pull request that runs the tests and trains and benchmarks the baseline.
+
+[Unreleased]: https://github.com/SameerIndrayan/complaint-sorter/compare/57a3f1c...HEAD
+[0.1.0]: https://github.com/SameerIndrayan/complaint-sorter/tree/57a3f1c
