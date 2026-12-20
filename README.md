@@ -643,6 +643,8 @@ The full run writes to `docs/results/full/` and `artifacts/full/`, so the extrac
 
 How the pieces work, in plain terms: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
 
+The current version is 1.0.0. What changed in each version is in [CHANGELOG.md](CHANGELOG.md), and the 1.0.0 release notes are in [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md).
+
 ## What I learned
 
 Every number here is in docs/results, and a test checks that.

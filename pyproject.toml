@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "complaint-sorter"
-version = "0.1.0"
+version = "1.0.0"
 description = "route cfpb consumer complaints to product and issue with tf-idf and a small bert, tested forward in time"
 readme = "README.md"
 license = "MIT"

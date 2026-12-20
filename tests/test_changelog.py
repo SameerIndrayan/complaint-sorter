@@ -43,21 +43,40 @@ def test_newest_version_matches_pyproject_and_package():
     newest, _ = released(CHANGELOG.read_text())[0]
     assert newest == pyproject_version()  # the issue's done condition, part one
     assert newest == complaint_sorter.__version__  # part two
-    assert pyproject_version() == "0.1.0"  # hand check, the foundation is the only release so far
+    assert pyproject_version() == "1.0.0"  # hand check, the design is complete
 
 
-def test_unreleased_comes_first_and_has_entries():
+def section_bullets(text: str, name: str) -> list[str]:
+    body = text.split(f"## [{name}]", 1)[1].split("\n## ", 1)[0]  # up to the next version heading
+    return [line for line in body.splitlines() if line.startswith("- ")]
+
+
+def test_section_bullets_on_a_hand_written_changelog():
+    text = "## [Unreleased]\n\n## [1.0.0] - 2026-12-20\n\nintro\n\n- a\n- b\n\n## [0.1.0] - 2026-12-19\n\n- c\n"
+    assert section_bullets(text, "Unreleased") == []  # empty right after a release
+    assert section_bullets(text, "1.0.0") == ["- a", "- b"]  # the intro line is not a bullet
+    assert section_bullets(text, "0.1.0") == ["- c"]
+
+
+def test_unreleased_comes_first_and_is_empty_after_the_release():
     text = CHANGELOG.read_text()
     headings = version_headings(text)
-    assert headings[0] == ("Unreleased", None)  # work since the last release sits on top
+    assert headings[0] == ("Unreleased", None)  # new work goes on top
     assert [n for n, _ in headings].count("Unreleased") == 1
-    section = text.split("## [Unreleased]", 1)[1].split("\n## ", 1)[0]
-    assert sum(1 for line in section.splitlines() if line.startswith("- ")) >= 1  # not an empty placeholder
+    assert section_bullets(text, "Unreleased") == []  # everything moved under 1.0.0
+
+
+def test_release_holds_the_work_since_the_foundation():
+    bullets = section_bullets(CHANGELOG.read_text(), "1.0.0")
+    cited = {int(n) for b in bullets for n in re.findall(r"\(\[#(\d+)\]\)", b)}
+    assert set(range(21, 40)) <= cited  # hand check, pull requests 21 to 39 are the roadmap items after the foundation
+    assert bullets[-1].startswith("- Release 1.0.0:")  # the release itself is the last entry
 
 
 def test_releases_are_semver_dated_and_newest_first():
     rel = released(CHANGELOG.read_text())
-    assert [n for n, _ in rel] == ["0.1.0"]  # hand check of what is released today
+    assert [n for n, _ in rel] == ["1.0.0", "0.1.0"]  # hand check of what is released today
+    assert rel[0][1] == "2026-12-20"  # the day the release was cut
     for name, day in rel:
         assert SEMVER.match(name), name
         assert day is not None, f"{name} has no date"
@@ -72,3 +91,12 @@ def test_every_version_heading_has_a_link():
     text = CHANGELOG.read_text()
     for name, _ in version_headings(text):
         assert re.search(rf"^\[{re.escape(name)}\]: https://", text, flags=re.M), f"{name} has no link line"
+
+
+def test_release_notes_exist_for_the_newest_version():
+    newest, day = released(CHANGELOG.read_text())[0]
+    notes = ROOT / "docs" / "releases" / f"v{newest}.md"
+    text = notes.read_text()  # fails if the notes were not written
+    assert text.startswith(f"# complaint-sorter {newest}\n")
+    assert f"Released {day}." in text  # same date as the changelog heading
+    assert f"docs/releases/v{newest}.md" in CHANGELOG.read_text()  # the changelog points at them

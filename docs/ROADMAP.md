@@ -1,8 +1,6 @@
 # Roadmap
 
-The first session built the foundation on `main`: the data fetch script and committed extract, the label map, cleaning, the time split, the TF-IDF baseline, metrics, the benchmark, the Streamlit chat page, tests and CI. Everything below comes next, one pull request per item, in this order.
-
-20. **Release v1.0.0**: Bump the version to 1.0.0 in pyproject.toml and __init__, move the Unreleased changelog entries under a 1.0.0 heading with the date, rerun run, bench and report so every committed result matches the release code, and write release notes.
+The first session built the foundation on `main`: the data fetch script and committed extract, the label map, cleaning, the time split, the TF-IDF baseline, metrics, the benchmark, the Streamlit chat page, tests and CI. Every planned item after it is done and released as 1.0.0. Ideas past the release are in the Next steps section of the README.
 
 ## Done in the foundation
 
@@ -34,3 +32,4 @@ The first session built the foundation on `main`: the data fetch script and comm
 - Generated the README results tables (`readme_tables.py`). All 22 tables in the README results section are written from `docs/results` between marker comments, CI fails if one is stale, and the README has the CI badge. It fixed two hand-typed numbers (0.784 to 0.785, 0.795 to 0.794).
 - Added CHANGELOG.md in Keep a Changelog style, with a dated 0.1.0 heading for the foundation and an Unreleased section for everything since. `tests/test_changelog.py` fails if the newest version heading differs from pyproject.toml or `complaint_sorter.__version__`.
 - Wrote What I learned and Next steps in the README from the measured results: the TF-IDF vs small BERT tie, the random split gap, the taxonomy drift that did not hurt and what to run next. `tests/test_learned.py` fails if a number in either section is not in docs/results.
+- Released 1.0.0 on 2026-12-20. Version 1.0.0 in pyproject.toml and `complaint_sorter.__version__`, the Unreleased entries moved under a dated 1.0.0 heading in CHANGELOG.md, run, bench and report rerun on the release code (same scores, new timings), and release notes in `docs/releases/v1.0.0.md`.
