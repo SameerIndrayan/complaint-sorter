@@ -2,9 +2,9 @@
 
 Routes free-text consumer finance complaints from the public CFPB Consumer Complaint Database to a product queue and an issue queue inside that product, and measures how well that works on complaints newer than anything the model was trained on.
 
-![Streamlit chat page routing a debt collection complaint from the test window](docs/screenshot_chat.png)
+![Streamlit chat page routing a debt collection complaint from the test window with the TF-IDF model](docs/screenshot_chat.png)
 
-The complaint in the screenshot is a real CFPB narrative from 2023-10-26, which is inside the held-out test window. The screenshot was taken with the earlier logistic regression baseline, so the confidences shown differ a little from the current tuned model.
+The complaint in the screenshot is a real CFPB narrative from 2023-10-01, the first day of the held-out test window, so neither model saw it in training. The screenshot is of the running app with the current models and was taken by `python -m complaint_sorter.capture` (see the chat page section below).
 
 ## Problem
 
@@ -441,6 +441,10 @@ Debt collection is the weak spot again. With the true product its issue model is
 
 For example, on test complaint 7625159 (2023-10-01, filed as debt collection, "Attempts to collect debt not owed"), which says "Never had a debt with XXXX XXXX ... now they sold this account am reporting on my credit report", both models pick debt collection: TF-IDF at 0.56 with credit reporting second at 0.27, BERT at 0.68 with credit reporting at 0.22. Both then get "Attempts to collect debt not owed" at 0.82. TF-IDF names "debt", "never had", "with _redacted_" and "sold this" among its terms. The calibration section above says how far to trust those numbers: the TF-IDF ones run low.
 
+![The same complaint typed into the chat page, answered by TF-IDF and then by the small BERT](docs/chat.gif)
+
+The screenshot at the top and this GIF come from the real page, not a mockup. `python -m complaint_sorter.capture` starts `streamlit run app/streamlit_app.py` on a free local port, opens it in headless Chromium with Playwright, types complaint 7625159 into the chat box a few words at a time, sends it with TF-IDF, then switches the picker to BERT and sends it again. It saves a full page PNG after the first answer to `docs/screenshot_chat.png` and every frame (15 here, 800 px wide) to `docs/chat.gif`. It refuses a complaint id from outside the test window. Playwright is an optional extra: `pip install -e ".[capture]"` and `playwright install chromium`. The capture test in `tests/test_capture.py` runs the whole thing against tiny models and is skipped where Playwright or Chromium is missing, as in CI.
+
 ### Issue labels across the renames
 
 `python -m complaint_sorter.issues --raw-dir data/raw` maps the issue of every complaint and counts what the table changes. These are the labels the issue model above trains on.
@@ -509,6 +513,7 @@ python -m complaint_sorter.splitgap      # time split vs 5 random splits of the 
 python -m complaint_sorter.issues        # issue table coverage and issue name drift on the extract
 python -m complaint_sorter.report        # write docs/FINDINGS.md from docs/results, about 1 s, --check only compares
 streamlit run app/streamlit_app.py       # chat page at http://localhost:8501
+python -m complaint_sorter.capture       # screenshot and gif of the running chat page, needs the capture extra, about 12 s here
 ```
 
 To rebuild the extract from the source (downloads about 906 MB of parquet into `data/raw/`):

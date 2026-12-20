@@ -353,6 +353,8 @@ Writing the quotes turned up one wrong hand label. The note on complaint 8012801
 
 Each answer keeps the name of the model that made it, because the chat history can hold answers from both after the picker is switched.
 
+**The screenshot and GIF (`capture.py`).** The images in the README are taken from the real page by a script, so they can be retaken whenever the models change. It starts Streamlit in the background, waits until its health address answers, and drives a headless Chromium browser with Playwright the way a person would: click the model, type the complaint, press Enter, wait until the "Product from ..." caption shows up. A screenshot after every few typed words becomes one GIF frame, and Pillow joins the frames into a looping GIF with a longer pause on each answer. The complaint has to come from the test window, because a complaint the model trained on would make the answer look better than it is.
+
 ## 17. The full data run (`run.py --full`)
 
 The extract takes at most 60 complaints per class per quarter, so all 10 classes are about the same size. That makes per-class scores easy to compare, but it is not what a routing desk sees. In the real test window 69.3 percent of complaints are credit reporting and only 0.7 percent are prepaid card.
