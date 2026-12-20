@@ -93,8 +93,9 @@ class TfidfBaseline:
         coef = weights[row, : len(word_vec.vocabulary_)]  # word block comes first in the union
         contrib = x.data * coef[x.indices]
         names = word_vec.get_feature_names_out()
-        order = np.argsort(-contrib)[:n]
-        return [(str(names[x.indices[i]]), float(contrib[i])) for i in order if contrib[i] > 0]
+        pairs = [(str(names[j]), float(c)) for j, c in zip(x.indices, contrib)]
+        pairs.sort(key=lambda p: (-round(p[1], 10), p[0]))  # ties go by term name, argsort quicksort is not stable so ties came out in a different order on linux and mac
+        return [(t, c) for t, c in pairs[:n] if c > 0]
 
     def save(self, path: str | Path) -> None:
         Path(path).parent.mkdir(parents=True, exist_ok=True)

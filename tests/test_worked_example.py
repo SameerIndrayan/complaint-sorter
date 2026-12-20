@@ -69,6 +69,12 @@ def test_terms_are_value_times_weight(r):
     assert r["terms"][0][1] == pytest.approx(0.2682 * 0.700, abs=1e-3)  # 0.188 on the page
 
 
+def test_tied_terms_come_out_by_name(r):
+    names = [t for t, _ in r["terms"]]
+    assert names[1:5] == ["do", "do not", "not owe", "owe"]  # all four are +0.154, same value and same weight
+    assert names[5:9] == ["about", "agency", "collection", "collection agency"]  # all four are +0.153, linux used to put collection first
+
+
 def test_test_set_metrics_by_hand(r):
     m = r["metrics"]
     assert r["preds"][1] == "credit_reporting" and r["preds"][5] == "credit_reporting"  # the two misses the page talks about
