@@ -2,7 +2,6 @@
 
 The first session built the foundation on `main`: the data fetch script and committed extract, the label map, cleaning, the time split, the TF-IDF baseline, metrics, the benchmark, the Streamlit chat page, tests and CI. Everything below comes next, one pull request per item, in this order.
 
-14. **App: choose the model and show the issue**: Add a model selector (TF-IDF or small BERT) to the chat page and show product and issue with top-3 confidence for each, plus the TF-IDF terms when the baseline is used.
 15. **Screenshot and GIF of the chat page**: Script the headless-browser capture of the running Streamlit page (pasting a real test-window complaint) and save a PNG and a short GIF under docs/.
 16. **Update the architecture diagram and HOW_IT_WORKS**: Redraw the README mermaid diagram with the transformer, error and report modules now real (no dashed planned edges), and extend docs/HOW_IT_WORKS.md with sections on fine-tuning, calibration, the bootstrap and the error groups.
 17. **Render README results from the results files and add the CI badge**: Add a small script that writes the README results tables between marker comments from docs/results/*.json, and add the GitHub Actions CI status badge.
@@ -34,3 +33,4 @@ The first session built the foundation on `main`: the data fetch script and comm
 - Pulled and grouped the real test window errors (`errors.py`). Four rule tags on every error of both models, and 100 random TF-IDF errors read and hand-labelled in `docs/results/error_sample.csv`: 22 filed under another product, 21 vague, 21 about both products, 19 clear model misses, 7 redaction, 6 a third product, 4 a shared credit report issue.
 - Wrote the findings report (`report.py`). It renders `docs/FINDINGS.md` from the results json files, the hand-labelled error sample and the narratives in the extract, so the report is never edited by hand. A test and a CI step fail if the committed file differs from a fresh render.
 - Ran on the full narrative data (`run.py --full`). 300,000 random train complaints of 947,956 and the whole validation and test windows (118,944 test complaints, 69.3 percent credit reporting). Test accuracy 0.882 and macro F1 0.740, against 0.804 and 0.640 for the extract-trained model on the same rows. Results in `docs/results/full`, 54 minutes and 27.7 GB here.
+- Let the chat page pick the product model (`app/streamlit_app.py`). TF-IDF by default or the small BERT, each with the top 3 products and top 3 issues. Terms only for TF-IDF, and the issue always from the TF-IDF issue models.

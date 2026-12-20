@@ -346,6 +346,13 @@ Writing the quotes turned up one wrong hand label. The note on complaint 8012801
 
 `predict.route` cleans one pasted complaint the same way as in training, asks the product model for its top 3, collects the driving terms, and if the issue models are saved (`artifacts/issue_models.joblib`) asks the predicted product's issue model for its top 3 issues. The Streamlit page wraps that in a chat layout with `st.chat_input` and `st.chat_message`. If a text is only placeholders (`XXXX XXXX`), it refuses, because there is nothing to classify.
 
+`route` does not care which product model it gets, as long as the model has a `top_k` method that returns classes with probabilities, highest first. The TF-IDF model and the BERT wrapper both have one, so a radio button on the page picks which one answers. Two things differ:
+
+- **Terms.** For TF-IDF, a class score is a sum of `tfidf value x weight` over the words in the complaint (section 5), so the biggest pieces of that sum are an honest answer to "which words drove this". BERT mixes every token with every other token through 4 attention layers, so there is no single weight per word to read off. Showing "important words" for BERT would need a separate method (for example removing one word at a time and watching the probability), which is not built. So the page shows terms only for TF-IDF.
+- **Issue.** There is only a TF-IDF issue model per product. With BERT, the product comes from BERT and the issue from the TF-IDF issue model of that product. If BERT and TF-IDF pick the same product, the issue answer is identical, which is why the README example shows 0.82 for both.
+
+Each answer keeps the name of the model that made it, because the chat history can hold answers from both after the picker is switched.
+
 ## 17. The full data run (`run.py --full`)
 
 The extract takes at most 60 complaints per class per quarter, so all 10 classes are about the same size. That makes per-class scores easy to compare, but it is not what a routing desk sees. In the real test window 69.3 percent of complaints are credit reporting and only 0.7 percent are prepaid card.
@@ -369,4 +376,4 @@ The results go to `docs/results/full/` and the models to `artifacts/full/`, each
 
 ## What is not built yet
 
-Any rescaling of the confidences shown in the app. The app still uses only the TF-IDF models. They are listed in order in [ROADMAP.md](ROADMAP.md).
+Any rescaling of the confidences shown in the app, and an issue model or word importance for BERT. They are listed in order in [ROADMAP.md](ROADMAP.md).
