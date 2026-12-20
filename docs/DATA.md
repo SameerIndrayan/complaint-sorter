@@ -36,7 +36,7 @@ The extract is small enough for git and for CI, so every test and the default be
 
 ## What the sampling changes
 
-The real stream is very skewed: credit reporting is most of all complaints. The extract caps every class at 60 per quarter, so classes are close to balanced. That makes per-class scores easy to compare, but accuracy on the extract is not the accuracy you would see on the raw stream, where credit reporting dominates. Any result in this repo says which data it was measured on.
+The real stream is very skewed: credit reporting is most of all complaints. The extract caps every class at 60 per quarter, so classes are close to balanced. That makes per-class scores easy to compare, but accuracy on the extract is not the accuracy you would see on the raw stream, where credit reporting dominates. Any result in this repo says which data it was measured on. `python -m complaint_sorter.run --full` trains and scores on the shards with the natural mix instead and writes to `docs/results/full/` (rows used and runtime are in the README).
 
 ## Columns
 
