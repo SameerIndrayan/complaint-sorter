@@ -50,6 +50,22 @@ def load_full(raw_dir: str | Path = DEFAULT_RAW) -> pd.DataFrame:
     return add_labels(load_window(paths, WINDOWS[0].start, WINDOWS[-1].end))  # same window edges as the time split
 
 
+def cap_train(df: pd.DataFrame, max_rows: int | None, seed: int = 0) -> pd.DataFrame:
+    """random sample of the train window down to max_rows, val and test rows all kept, the class mix stays natural"""
+    d = df["date_received"].astype(str).str.slice(0, 10)
+    in_train = (d >= WINDOWS[0].start) & (d <= WINDOWS[0].end)
+    if max_rows is None or in_train.sum() <= max_rows:
+        return df  # nothing to cut
+    keep = df[in_train].sample(n=max_rows, random_state=seed).index  # plain random rows not per class, so credit reporting keeps its share
+    out = df[~in_train | df.index.isin(keep)]
+    return out.sort_values(["date_received", "complaint_id"]).reset_index(drop=True)
+
+
+def log(msg: str, t0: float) -> None:
+    """stage line with seconds since start, a full run is long enough that you want to see where it is"""
+    print(f"[{time.perf_counter() - t0:7.0f}s] {msg}", flush=True)
+
+
 def class_counts(df: pd.DataFrame) -> dict[str, dict[str, int]]:
     """rows per product class in each window, in the fixed class order"""
     parts = time_split(df, WINDOWS)
@@ -167,6 +183,8 @@ def main(argv: list[str] | None = None) -> None:
     ap.add_argument("--issue-model-out")
     ap.add_argument("--issue-results")
     ap.add_argument("--skip-issues", action="store_true", help="only train the product model")
+    ap.add_argument("--max-train-rows", type=int,
+                    help="with --full, random sample of the train window down to this many rows, val and test stay whole")
     ap.add_argument("--issue-chosen", default=DEFAULT_ISSUE_RESULTS, help="extract issue results whose pick --full reuses")
     args = ap.parse_args(argv)
     dataset = "full" if args.full else "extract"
@@ -177,15 +195,24 @@ def main(argv: list[str] | None = None) -> None:
     t_start = time.perf_counter()
     settings, source = choose_settings(args.tuning, args.alpha, args.features, args.classifier)
     df = load_full(args.raw_dir) if args.full else load_extract(args.data)
+    available = class_counts(df) if args.full else None
+    if args.full:
+        df = cap_train(df, args.max_train_rows)
+        log(f"loaded {len(df)} complaints", t_start)
     load_seconds = time.perf_counter() - t_start
     model, result = train_and_evaluate(df, args.mode, **settings)
+    if args.full:
+        log("product model trained and scored", t_start)
     result["settings_from"] = source
     if args.full:
         result["dataset"] = "full"  # label so nobody mixes these up with the extract numbers
         result["class_mix"] = "natural"
         result["data"] = f"{args.raw_dir} parquet shards, every complaint from {WINDOWS[0].start} to {WINDOWS[-1].end}"
-        result["class_counts"] = class_counts(df)
+        result["class_counts_available"] = available  # every complaint in the shards per window
+        result["class_counts"] = class_counts(df)  # what was used after the train cap
+        result["max_train_rows"] = args.max_train_rows
         result["comparisons"] = full_comparisons(model, df, args.data, args.mode, settings)
+        log("comparisons with the extract done", t_start)
         result["load_seconds"] = load_seconds
         result["total_seconds"] = time.perf_counter() - t_start
         result["peak_memory_gb"] = peak_memory_gb()
@@ -207,6 +234,7 @@ def main(argv: list[str] | None = None) -> None:
         issue_result["dataset"] = "full"
         issue_result["class_mix"] = "natural"
         issue_result["selection"] = f"setting picked on the extract val window, from {args.issue_chosen}"  # one fit, the grid on 950k rows is too slow
+        issue_result["max_train_rows"] = args.max_train_rows
         issue_result["total_seconds"] = time.perf_counter() - t_issue
         issue_result["peak_memory_gb"] = peak_memory_gb()
     router.save(args.issue_model_out)

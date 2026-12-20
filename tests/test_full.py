@@ -86,14 +86,16 @@ def test_main_full_writes_labelled_results(shards, tmp_path):
     chosen.write_text(json.dumps({"chosen": {"alpha": 0.25, "class_weight": "balanced"}}))
     run.main(["--full", "--raw-dir", str(raw_dir), "--data", str(tmp_path / "extract.csv.gz"),
               "--issue-chosen", str(chosen),
-              "--tuning", str(tmp_path / "none.json"), "--classifier", "logreg",
+              "--tuning", str(tmp_path / "none.json"), "--classifier", "logreg", "--max-train-rows", "50",
               "--model-out", str(out / "m.joblib"), "--results", str(out / "p.json"),
               "--issue-model-out", str(out / "i.joblib"), "--issue-results", str(out / "i.json")])
     product = json.loads((out / "p.json").read_text())
     issue = json.loads((out / "i.json").read_text())
     assert product["dataset"] == issue["dataset"] == "full"
     assert product["class_mix"] == "natural"
-    assert product["split"]["train"]["rows"] == 60 and product["split"]["test"]["rows"] == 34
+    assert product["split"]["train"]["rows"] == 50 and product["split"]["test"]["rows"] == 34  # 60 train rows capped at 50
+    assert sum(product["class_counts_available"]["train"].values()) == 60
+    assert product["max_train_rows"] == 50
     assert product["test"]["n"] == 34
     even = 17  # even ids in the test window, 3 credit reporting (10 12 14) then 2 1 2 1 2 1 2 1 2 for the other nine classes
     comp = product["comparisons"]
@@ -104,3 +106,14 @@ def test_main_full_writes_labelled_results(shards, tmp_path):
     assert product["peak_memory_gb"] > 0
     assert issue["grid"][0]["alpha"] == 0.25 and len(issue["grid"]) == 1  # reused the extract pick, no search
     assert issue["test"]["true_product"]["n"] == 34  # every fixture issue maps to a stable issue
+
+
+def test_cap_train_cuts_only_the_train_window(shards):
+    raw_dir, _ = shards
+    df = run.load_full(raw_dir)
+    capped = run.cap_train(df, 20, seed=0)
+    before, after = run.class_counts(df), run.class_counts(capped)
+    assert sum(after["train"].values()) == 20  # 60 train rows down to 20
+    assert after["val"] == before["val"] and after["test"] == before["test"]  # scoring windows untouched
+    assert run.cap_train(df, 20, seed=0)["complaint_id"].tolist() == capped["complaint_id"].tolist()  # same seed same rows
+    assert run.cap_train(df, 60) is df and run.cap_train(df, None) is df  # cap at or above the rows does nothing
