@@ -5,8 +5,11 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from complaint_sorter.baseline import TfidfBaseline
+from complaint_sorter.clean import clean_text
 from complaint_sorter.issue_model import IssueRouter
 from complaint_sorter.predict import route
+from complaint_sorter.transformer import BertClassifier, fine_tune
+from tiny_bert import tiny
 
 APP = str(Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py")
 
@@ -48,6 +51,21 @@ def tiny_issue_path(tmp_path_factory):
     return path
 
 
+@pytest.fixture(scope="module")
+def tiny_bert_path(tmp_path_factory):
+    path = tmp_path_factory.mktemp("b") / "bert"
+    model = tiny()  # same three classes as the tf-idf model
+    fine_tune(model, TEXTS, LABELS, epochs=30, batch_size=3, lr=1e-2, warmup=0.0, seed=0, log=lambda s: None)  # learns the nine rows
+    model.save(path)
+    return path
+
+
+def use_models(monkeypatch, product, issues, bert):
+    monkeypatch.setenv("COMPLAINT_SORTER_MODEL", str(product))
+    monkeypatch.setenv("COMPLAINT_SORTER_ISSUE_MODEL", str(issues))
+    monkeypatch.setenv("COMPLAINT_SORTER_BERT_MODEL", str(bert))
+
+
 def test_route_returns_product_confidence_and_sorted_top3(tiny_model_path):
     res = route(TfidfBaseline.load(tiny_model_path), "A debt collector called about XXXX debt I do not owe {$400.00}")
     assert res["product"] == "debt_collection"
@@ -77,20 +95,76 @@ def test_route_returns_issue_inside_the_predicted_product(tiny_model_path, tiny_
     assert np.isclose(res["route_confidence"], res["confidence"] * res["issue_confidence"])
 
 
+def test_route_with_bert_gives_product_issue_and_no_terms(tiny_bert_path, tiny_issue_path):
+    bert = BertClassifier.load(tiny_bert_path)
+    text = "my mortgage escrow payment was lost and a late fee charged"
+    res = route(bert, text, issue_model=IssueRouter.load(tiny_issue_path))
+    assert res["product"] == "mortgage" and res["product_name"] == "Mortgage"
+    direct = bert.top_k([clean_text(text, "mask")], k=3)[0]  # same cleaning route does
+    assert [(r["product"], r["confidence"]) for r in res["top"]] == [(c, p) for c, p in direct]  # the answer is bert's own top-3
+    assert np.isclose(sum(r["confidence"] for r in res["top"]), 1.0)  # three classes so top-3 is all of them
+    assert res["terms"] == []  # no per term weights in bert
+    assert res["issue"] == "payment_process"  # tf-idf issue model inside the product bert picked
+    assert {r["issue"] for r in res["issue_top"]} == {"payment_process", "struggling_to_pay"}
+    assert np.isclose(res["route_confidence"], res["confidence"] * res["issue_confidence"])
+
+
 def test_route_rejects_empty(tiny_model_path):
     with pytest.raises(ValueError):
         route(TfidfBaseline.load(tiny_model_path), "   XXXX  ")
 
 
-def test_streamlit_chat_answers(tiny_model_path, tiny_issue_path, monkeypatch):
-    monkeypatch.setenv("COMPLAINT_SORTER_MODEL", str(tiny_model_path))
-    monkeypatch.setenv("COMPLAINT_SORTER_ISSUE_MODEL", str(tiny_issue_path))
+def test_streamlit_chat_answers(tiny_model_path, tiny_issue_path, tiny_bert_path, monkeypatch):
+    use_models(monkeypatch, tiny_model_path, tiny_issue_path, tiny_bert_path)
     at = AppTest.from_file(APP, default_timeout=30).run()
     assert not at.exception
+    assert at.radio[0].value == "TF-IDF (linear SVM)"  # baseline is the default
     at.chat_input[0].set_value("my mortgage servicer added an escrow shortage").run()
     assert not at.exception
     assert any("Mortgage" in m.value for m in at.markdown)
     assert any(m.value.startswith("Issue: **Trouble during payment process**") for m in at.markdown)
+    assert any(c.value == "Product from TF-IDF (linear SVM)" for c in at.caption)
+    assert any(c.value.startswith("TF-IDF terms that pushed it there: ") for c in at.caption)
+
+
+def test_streamlit_chat_answers_with_bert(tiny_model_path, tiny_issue_path, tiny_bert_path, monkeypatch):
+    use_models(monkeypatch, tiny_model_path, tiny_issue_path, tiny_bert_path)
+    text = "my mortgage servicer added an escrow shortage"
+    expected = route(BertClassifier.load(tiny_bert_path), text, issue_model=IssueRouter.load(tiny_issue_path))
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    at.radio[0].set_value("Small BERT (4 layers)").run()
+    assert not at.exception
+    at.chat_input[0].set_value(text).run()
+    assert not at.exception
+    assert any(m.value == f"**Mortgage** at {expected['confidence']:.2f}" for m in at.markdown)  # bert's confidence, not tf-idf's
+    assert any(m.value == f"Issue: **Trouble during payment process** at {expected['issue_confidence']:.2f} within Mortgage"
+               for m in at.markdown)
+    assert any(c.value == "Product from Small BERT (4 layers)" for c in at.caption)
+    assert not any(c.value.startswith("TF-IDF terms") for c in at.caption)  # terms only for the baseline
+    products = at.table[0].value  # top-3 products with their confidence
+    assert list(products["product"]) == [r["product_name"] for r in expected["top"]] and len(products) == 3
+    issues = at.table[1].value
+    assert set(issues["issue"]) == {"Trouble during payment process", "Struggling to pay mortgage"}
+
+
+def test_streamlit_history_keeps_each_answers_model(tiny_model_path, tiny_issue_path, tiny_bert_path, monkeypatch):
+    use_models(monkeypatch, tiny_model_path, tiny_issue_path, tiny_bert_path)
+    at = AppTest.from_file(APP, default_timeout=60).run()
+    at.chat_input[0].set_value("my credit card was charged twice").run()
+    at.radio[0].set_value("Small BERT (4 layers)").run()
+    at.chat_input[0].set_value("a debt collector keeps calling").run()
+    assert not at.exception
+    made_by = [c.value for c in at.caption if c.value.startswith("Product from")]
+    assert made_by == ["Product from TF-IDF (linear SVM)", "Product from Small BERT (4 layers)"]
+    assert not any("None" in m.value for m in at.markdown)  # the history loop used to print a stray None on every rerun
+
+
+def test_streamlit_without_bert_shows_how_to_make_it(tiny_model_path, tiny_issue_path, tmp_path, monkeypatch):
+    use_models(monkeypatch, tiny_model_path, tiny_issue_path, tmp_path / "no_bert")
+    at = AppTest.from_file(APP, default_timeout=30).run()
+    assert not at.error  # tf-idf still works
+    at.radio[0].set_value("Small BERT (4 layers)").run()
+    assert at.error and "complaint_sorter.transformer" in at.error[0].value
 
 
 def test_streamlit_works_without_issue_model(tiny_model_path, tmp_path, monkeypatch):

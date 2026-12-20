@@ -62,6 +62,7 @@ flowchart LR
     B --> K[bench.py<br/>latency, throughput, train time]
     S --> T[transformer.py<br/>small BERT on CPU]
     T --> E
+    T --> P
     T --> K
     B --> BS[bootstrap.py<br/>paired 95% interval on macro F1 gap]
     T --> BS
@@ -432,7 +433,13 @@ Per product on the test window (120 complaints each, 110 for student loans):
 
 Debt collection is the weak spot again. With the true product its issue model is only 0.017 above always guessing "Attempts to collect debt not owed", and with the predicted product it scores lowest (0.325) because 35 of its 120 complaints go to credit reporting first. Credit reporting has a top-3 of 0.992 because three of its six issues (incorrect information, investigation, improper use) hold 822 of its 840 train complaints, but top-1 is 0.583: telling "incorrect information" from "the investigation of incorrect information" is hard from the text, as the consumer often describes both. Personal loans have the most issues (13) and the lowest top-1. Two test complaints have a stable issue the train window never had (the 2023 personal loan advertising and disclosure issues) and count as misses. Every number is in [docs/results/issue_model.json](docs/results/issue_model.json).
 
-`predict.route` returns the issue, its confidence within the predicted product, the top 3 issues and `route_confidence`, the product confidence times the issue confidence. The chat page shows the issue under the product.
+`predict.route` returns the issue, its confidence within the predicted product, the top 3 issues and `route_confidence`, the product confidence times the issue confidence. It takes either product model: the TF-IDF SVM or the small BERT.
+
+### The chat page
+
+`streamlit run app/streamlit_app.py` opens a chat page with a model picker above it: **TF-IDF (linear SVM)**, the default, or **Small BERT (4 layers)**, loaded from `artifacts/bert_product` once `python -m complaint_sorter.transformer` has been run. Each answer shows the product with the top 3 products and their confidence, the issue with the top 3 issues inside that product, and which model made it. With TF-IDF it also lists the terms that pushed the complaint to its product. BERT has no per term weights, so it shows none. There is no BERT issue model, so with BERT the issue comes from the TF-IDF issue model of the product BERT picked.
+
+For example, on test complaint 7625159 (2023-10-01, filed as debt collection, "Attempts to collect debt not owed"), which says "Never had a debt with XXXX XXXX ... now they sold this account am reporting on my credit report", both models pick debt collection: TF-IDF at 0.56 with credit reporting second at 0.27, BERT at 0.68 with credit reporting at 0.22. Both then get "Attempts to collect debt not owed" at 0.82. TF-IDF names "debt", "never had", "with _redacted_" and "sold this" among its terms. The calibration section above says how far to trust those numbers: the TF-IDF ones run low.
 
 ### Issue labels across the renames
 
@@ -524,7 +531,7 @@ How the pieces work, in plain terms: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md
 - Labels are what consumers picked on the CFPB form, not checked routing decisions. Some are wrong, which puts a ceiling on any score.
 - Narratives are cut to the first 4,000 characters.
 - The error causes come from one labeller on 100 TF-IDF errors. The shares have intervals about 15 points wide, and the strong term list for the multi product rule is hand-picked and misses plurals and spellings not on it.
-- The small BERT only reads the first 256 tokens of a complaint, and its settings (learning rate, epochs, batch size) were not tuned beyond the 4 vs 8 epoch check. The app and the issue models still use TF-IDF only.
+- The small BERT only reads the first 256 tokens of a complaint, and its settings (learning rate, epochs, batch size) were not tuned beyond the 4 vs 8 epoch check. The issue models are TF-IDF only, also when the app uses BERT for the product.
 - The confidences on the chat page are the raw model probabilities. The TF-IDF ones run about 0.08 low on average (calibration section above) and are not rescaled yet.
 - The issue model trusts the product model: a wrong product always gives a wrong issue. A joint model that ranks (product, issue) pairs could recover some of those, and is not tried here.
 - The issue table is a judgement call where an old issue was split into several new ones. Those are dropped unless the new form lists the old name as a sub-issue, and some merges (for example billing statement problems into `making_payments` for credit cards) are the closest fit, not an exact match.

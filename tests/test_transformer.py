@@ -4,18 +4,11 @@ import numpy as np
 import pandas as pd
 import pytest
 import torch
-from transformers import BertConfig, BertForSequenceClassification, BertTokenizer
 
 from complaint_sorter.labels import CLASSES
 from complaint_sorter.run import load_extract
 from complaint_sorter.transformer import BertClassifier, batches, cap_per_class, fine_tune, main
-
-# tiny randomly initialised bert so nothing is downloaded, the vocab is written by hand
-WORDS = ("the debt collector keeps calling me about a i do not owe called my work an old collection account agency "
-         "threatened to sue over that is mine mortgage servicer lost escrow payment and charged late fee company "
-         "refused loan modification started foreclosure shortage on after transfer credit card was twice bank "
-         "dispute raised interest rate without notice unauthorized charge statement reversed").split()
-VOCAB = ["[PAD]", "[UNK]", "[CLS]", "[SEP]", "[MASK]"] + sorted(set(WORDS))
+from tiny_bert import THREE, VOCAB, tiny
 
 TEXTS = [
     "the debt collector keeps calling me about a debt i do not owe",
@@ -29,16 +22,6 @@ TEXTS = [
     "unauthorized charge on my credit card statement was not reversed",
 ]
 LABELS = ["debt_collection"] * 3 + ["mortgage"] * 3 + ["credit_card"] * 3
-THREE = ["credit_card", "debt_collection", "mortgage"]
-
-
-def tiny(classes=THREE, max_length=32, seed=0) -> BertClassifier:
-    tok = BertTokenizer(vocab={w: i for i, w in enumerate(VOCAB)}, do_lower_case=True)  # word piece over the hand vocab
-    torch.manual_seed(seed)  # the random init depends on the torch seed
-    config = BertConfig(vocab_size=len(VOCAB), hidden_size=32, num_hidden_layers=2, num_attention_heads=2,
-                        intermediate_size=64, max_position_embeddings=64, num_labels=len(classes),
-                        id2label=dict(enumerate(classes)), label2id={c: i for i, c in enumerate(classes)})
-    return BertClassifier(BertForSequenceClassification(config), tok, max_length)
 
 
 @pytest.fixture(scope="module")
