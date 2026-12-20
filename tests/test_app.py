@@ -114,6 +114,17 @@ def test_route_rejects_empty(tiny_model_path):
         route(TfidfBaseline.load(tiny_model_path), "   XXXX  ")
 
 
+@pytest.mark.parametrize("text", ["XXXX/XXXX", "XX/XX/XXXX.", "{$250.00} - XX/XX/XXXX", "!!!", "?"])
+def test_route_rejects_placeholders_and_punctuation_only(tiny_model_path, text):
+    with pytest.raises(ValueError):  # these leave only / . - or ! after the drop clean, no word for the model to read
+        route(TfidfBaseline.load(tiny_model_path), text)
+
+
+@pytest.mark.parametrize("text", ["XXXX/XXXX escrow", "late fee", "XX/XX/XXXX 30 days late"])
+def test_route_keeps_short_text_with_a_word(tiny_model_path, text):
+    assert route(TfidfBaseline.load(tiny_model_path), text)["product"] in LABELS  # one real word is enough
+
+
 def test_streamlit_chat_answers(tiny_model_path, tiny_issue_path, tiny_bert_path, monkeypatch):
     use_models(monkeypatch, tiny_model_path, tiny_issue_path, tiny_bert_path)
     at = AppTest.from_file(APP, default_timeout=30).run()

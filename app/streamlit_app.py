@@ -85,7 +85,7 @@ if text:
         try:
             res = route(model, text, issue_model=issue_model)
         except ValueError:
-            st.write("There are no words left once the XXXX placeholders are removed.")
+            st.write("There are no words left once the XXXX placeholders and punctuation are left out.")
         else:
             res["model"] = choice  # kept with the answer for the history
             st.session_state.history.append(("assistant", res))

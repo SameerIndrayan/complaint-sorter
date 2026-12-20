@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from complaint_sorter.clean import clean_text
+from complaint_sorter.clean import clean_text, has_words
 from complaint_sorter.issue_model import IssueRouter
 from complaint_sorter.labels import DISPLAY
 
@@ -16,8 +16,8 @@ class ProductModel(Protocol):
 def route(model: ProductModel, text: str, mode: str = "mask", k: int = 3, n_terms: int = 8,
           issue_model: IssueRouter | None = None) -> dict:
     """predicted product with confidence, the next best guesses and the terms behind it, plus the issue if there is an issue model"""
-    if not clean_text(text, "drop"):
-        raise ValueError("no words left once the placeholders are removed")  # only XXXX or blank
+    if not has_words(text):
+        raise ValueError("no words left once the placeholders are removed")  # blank, only XXXX, or only punctuation like XXXX/XXXX
     cleaned = clean_text(text, mode)  # same cleaning both models were trained with
     ranked = model.top_k([cleaned], k=k)[0]
     ranked = [(str(c), p) for c, p in ranked]  # plain str, not numpy str
