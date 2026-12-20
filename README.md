@@ -643,6 +643,27 @@ The full run writes to `docs/results/full/` and `artifacts/full/`, so the extrac
 
 How the pieces work, in plain terms: [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
 
+## What I learned
+
+Every number here is in docs/results, and a test checks that.
+
+- **The small transformer did not beat TF-IDF here.** On the test window the TF-IDF SVM gets 0.751 macro F1 and the small BERT 0.743. The paired bootstrap puts the gap at +0.008 with a 95 percent interval of -0.012 to +0.029, so on 1,190 test complaints I cannot call either one better. BERT took 378 s to train against 12.6 s and 7.04 ms per complaint against 2.18 ms. On this data and at this size, the cheap model is the sensible default. That is a statement about a 4 layer model fine-tuned on CPU with untuned settings, not about transformers in general.
+- **The two models mostly fail on the same complaints.** 225 test complaints are wrong for both, 179 of them with the same wrong class, against 84 that only TF-IDF gets right and 74 that only BERT gets right. Debt collection called credit reporting is the biggest swap for both, 35 of 120. Two quite different models making the same mistake points at the text or the label more than at either model, which the hand labels below bear out.
+- **Many errors are label questions, not model mistakes.** Of 100 TF-IDF errors read by hand, 22 were mainly about the predicted product but filed under another one and 21 were about both products, against 19 clear model misses. The labels are what consumers picked on the form, so part of the remaining error is not reachable by a better model.
+- **A random split would have flattered the model.** The same setting gets 0.793 macro F1 on random splits of the same sizes against 0.751 on the newest months, a gap of +0.041. The smallest of the 5 random gaps is 0.033, so it is not seed noise. Most of the gap is in credit reporting and debt collection (per-class table above), which get only 0.652 and 0.617 F1 on the time split.
+- **The taxonomy drift I expected to hurt did not.** 40.3 percent of test complaints carry a product name the train window never saw, after the 2023 rename, but accuracy on them is 0.754 (480 complaints) against 0.745 on names seen in training (710). Mapping old and new names to stable classes was enough. Debt collection kept its name and is still among the weakest classes, so the gap looks like a change in what people write, not in the labels. On the issue level the drift is small too: 76 test complaints (6.4 percent) have an issue name new to the train window.
+- **The confidence numbers need a second look before anyone trusts them.** The TF-IDF SVM is underconfident: expected calibration error 0.084, with mean confidence 0.083 below accuracy. The small BERT has an ECE of 0.058.
+- **The class mix matters as much as the model.** Trained and scored on the natural stream the TF-IDF model reaches 0.882 accuracy and 0.740 macro F1 on 118,944 test complaints, but that accuracy is mostly credit reporting, and the same model scores 0.678 macro F1 on the balanced test rows.
+- **Some choices I expected to matter did not.** Keeping, masking or dropping the XXXX placeholders gives test macro F1 0.753, 0.751 and 0.751, no real difference.
+
+## Next steps
+
+- **A newer narrative source.** The export with narratives stops at 2024-02-09. If the CFPB puts the narrative column back, `python -m complaint_sorter.fetch --check-official` will show `"has_narrative": true`, and the first thing to run is the same time split on the newer months, to see whether the random split gap grows the further the test window is from training.
+- **Route the issue with the product, not after it.** Top-1 issue accuracy is 0.603 with the true product and 0.476 with the predicted one, so a wrong product costs a lot. A model that ranks (product, issue) pairs together could recover some of that.
+- **Rescale the TF-IDF confidence.** Fit a temperature or isotonic map on the validation window only and check the ECE again on the test window, so the confidence on the chat page means what it says.
+- **Treat two-product complaints as two-product.** With 21 of 100 sampled errors about both products and top-3 accuracy at 0.920, showing the top two queues when the first two are close may help an analyst more than chasing a single label.
+- **Give BERT a fair second try before dropping it.** Its learning rate, epochs and length were not tuned, and it only reads the first 256 tokens. A tuned run, scored with the same paired bootstrap, would say whether the tie holds.
+
 ## Limitations
 
 - The data stops at 2024-02-09 because the CFPB stopped publishing narratives after that export. The "newest months" are late 2023 and early 2024, not today.
