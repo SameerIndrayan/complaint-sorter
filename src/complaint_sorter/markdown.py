@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 
+NAMES = {"tfidf": "TF-IDF SVM", "bert": "small BERT"}  # how the findings report names the two models
 QUOTE_CHARS = 320  # long enough to show why the queue is unclear, short enough to read seven in a row
 
 

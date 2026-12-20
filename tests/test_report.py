@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from complaint_sorter.report import HEADER, main, pick_quotes, read_sample, render
+from complaint_sorter.findings_errors import pick_quotes, read_sample
+from complaint_sorter.report import HEADER, main, render
 
 FIXTURE = Path(__file__).parent / "fixtures" / "report"  # 3 classes, 12 test complaints, numbers worked out by hand
 NARRATIVES = FIXTURE / "narratives.csv"
