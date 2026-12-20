@@ -117,3 +117,19 @@ def test_cap_train_cuts_only_the_train_window(shards):
     assert after["val"] == before["val"] and after["test"] == before["test"]  # scoring windows untouched
     assert run.cap_train(df, 20, seed=0)["complaint_id"].tolist() == capped["complaint_id"].tolist()  # same seed same rows
     assert run.cap_train(df, 60) is df and run.cap_train(df, None) is df  # cap at or above the rows does nothing
+
+
+def test_committed_full_results_are_labelled_and_consistent():
+    product = json.loads(open("docs/results/full/baseline_product.json").read())
+    issue = json.loads(open("docs/results/full/issue_model.json").read())
+    extract = json.loads(open("docs/results/baseline_product.json").read())
+    assert product["dataset"] == issue["dataset"] == "full" and product["class_mix"] == "natural"
+    assert "dataset" not in extract  # extract results stay unlabelled and untouched
+    for window in ("train", "val", "test"):
+        assert sum(product["class_counts"][window].values()) == product["split"][window]["rows"]
+    assert product["split"]["train"]["rows"] == product["max_train_rows"] == 300_000
+    assert product["class_counts"]["test"] == product["class_counts_available"]["test"]  # test never capped
+    assert product["test"]["n"] == 118_944
+    comp = product["comparisons"]
+    assert comp["full_model_on_extract_test_rows"]["n"] == extract["test"]["n"] == 1190
+    assert comp["extract_model_on_extract_test"]["macro_f1"] == pytest.approx(extract["test"]["macro_f1"])  # retrained extract model is the committed one
