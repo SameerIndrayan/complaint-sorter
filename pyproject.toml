@@ -24,6 +24,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+capture = ["playwright>=1.45"]  # only for python -m complaint_sorter.capture, then playwright install chromium
 
 [tool.setuptools.packages.find]
 where = ["src"]
