@@ -1,6 +1,6 @@
 import pytest
 
-from complaint_sorter.clean import clean_text, normalise, redaction_share
+from complaint_sorter.clean import clean_text, has_words, normalise, redaction_share
 
 RAW = "On XX/XX/2023 XXXX XXXX charged me {$1,250.00} on my card ending XXXX."
 
@@ -51,3 +51,23 @@ def test_redaction_share_hand_counted():
 def test_placeholder_glued_to_word():
     # seen in real narratives: the scrubber leaves XXXX stuck to the next word
     assert clean_text("Wells FargoXXXX said XXXX2020 was late", "mask") == "Wells Fargo _redacted_ said _redacted_ 2020 was late"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("", False),
+    (None, False),  # nan from pandas comes in as a non string
+    ("   XXXX  ", False),
+    ("XXXX/XXXX", False),  # drop leaves the slash
+    ("XX/XX/XXXX.", False),  # drop leaves the full stop
+    ("{$250.00} - XX/XX/XXXX", False),  # drop leaves the dash
+    ("XXXX@XXXX.com", True),  # drop leaves @ .com and com is two letters, so it counts as a word
+    ("!!!", False),
+    ("a", False),  # one letter, the word block needs two
+    ("___", False),  # underscores are not letters
+    ("late fee", True),
+    ("XXXX/XXXX escrow", True),
+    ("30 days late", True),
+    ("12", True),  # two digits count, like an account age
+])
+def test_has_words(text, expected):
+    assert has_words(text) is expected

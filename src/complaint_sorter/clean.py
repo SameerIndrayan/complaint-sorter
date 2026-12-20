@@ -15,6 +15,7 @@ _DATE = re.compile(r"\b(?:XX|\d{1,2})/(?:XX|\d{1,2})/(?:XXXX|XX|\d{4}|\d{2})\b")
 _REDACTED = re.compile(r"\bX{2,}\b|X{4,}")  # standalone XX or XXXX, or a run of 4+ glued to a word
 _REPEAT_REDACTED = re.compile(r"(?:_redacted_\s*){2,}")  # XXXX XXXX becomes one token
 _SPACE = re.compile(r"\s+")
+_WORD = re.compile(r"[^\W_]{2,}")  # 2+ letters or digits in a row, like the tf-idf word block wants, underscores do not count
 _QUOTES = str.maketrans({"‘": "'", "’": "'", "“": '"', "”": '"', " ": " "})
 
 
@@ -52,3 +53,8 @@ def redaction_share(text: str) -> float:
     if not tokens:
         return 0.0
     return sum(1 for t in tokens if "XX" in t) / len(tokens)  # catches XX/XX/XXXX too
+
+
+def has_words(text: str) -> bool:
+    """true if anything a model can read is left once the placeholders are dropped"""
+    return bool(_WORD.search(clean_text(text, "drop")))  # drop leaves / . - @ from XXXX/XXXX and dates, those are not words

@@ -58,12 +58,15 @@ def test_section_bullets_on_a_hand_written_changelog():
     assert section_bullets(text, "0.1.0") == ["- c"]
 
 
-def test_unreleased_comes_first_and_is_empty_after_the_release():
+def test_unreleased_comes_first_and_holds_nothing_already_released():
     text = CHANGELOG.read_text()
     headings = version_headings(text)
     assert headings[0] == ("Unreleased", None)  # new work goes on top
     assert [n for n, _ in headings].count("Unreleased") == 1
-    assert section_bullets(text, "Unreleased") == []  # everything moved under 1.0.0
+    cite = re.compile(r"\(\[#(\d+)\]\)")
+    unreleased = {int(n) for b in section_bullets(text, "Unreleased") for n in cite.findall(b)}
+    released_prs = {int(n) for b in section_bullets(text, "1.0.0") for n in cite.findall(b)}
+    assert not unreleased & released_prs  # a pull request in 1.0.0 must not also sit under unreleased
 
 
 def test_release_holds_the_work_since_the_foundation():

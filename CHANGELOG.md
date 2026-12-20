@@ -4,6 +4,8 @@ All notable changes to this project are written down here. The format follows [K
 
 ## [Unreleased]
 
+- Refuse complaints with no real words: the chat page and `predict.route` used to answer text like `XXXX/XXXX` or `XX/XX/XXXX.`, because dropping the placeholders left a `/` or `.` that passed the empty check, and the TF-IDF model called `XXXX/XXXX` credit reporting at 0.578 from the placeholder token alone. Text now needs at least two letters or digits in a row once the placeholders are dropped. ([#44])
+
 ## [1.0.0] - 2026-12-20
 
 The design is complete: both product models, the issue model, the bootstrap, calibration, error analysis, the generated report and the chat page. Release notes are in [docs/releases/v1.0.0.md](docs/releases/v1.0.0.md).
