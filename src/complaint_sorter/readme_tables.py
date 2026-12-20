@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 from statistics import mean
 
-from complaint_sorter.report import f3, pct, signed, table
+from complaint_sorter.markdown import f3, pct, signed, table
 
 DEFAULT_README = "README.md"
 DEFAULT_RESULTS_DIR = "docs/results"

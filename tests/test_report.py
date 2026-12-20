@@ -4,7 +4,8 @@ from pathlib import Path
 
 import pytest
 
-from complaint_sorter.report import HEADER, main, md_escape, pick_quotes, read_sample, render, shorten
+from complaint_sorter.findings_errors import pick_quotes, read_sample
+from complaint_sorter.report import HEADER, main, render
 
 FIXTURE = Path(__file__).parent / "fixtures" / "report"  # 3 classes, 12 test complaints, numbers worked out by hand
 NARRATIVES = FIXTURE / "narratives.csv"
@@ -14,19 +15,6 @@ ROOT = Path(__file__).parent.parent
 @pytest.fixture
 def text():
     return render(FIXTURE, NARRATIVES)
-
-
-def test_shorten_by_hand():
-    assert shorten("a  b\n\nc") == "a b c"  # whitespace collapsed
-    assert shorten("one two three", n=13) == "one two three"  # fits, untouched
-    assert shorten("one two three", n=9) == "one two ..."  # cut back to the last whole word
-    assert shorten("one two, three", n=10) == "one two ..."  # trailing comma dropped before the dots
-    assert shorten("abcdefghij", n=4) == "abcd ..."  # one long word has no space to back up to
-
-
-def test_md_escape():
-    assert md_escape("*XXXX* | [x]") == r"\*XXXX\* \| \[x\]"
-    assert md_escape("plain text 1.5") == "plain text 1.5"
 
 
 def test_pick_quotes_first_of_each_cause_in_cause_order():
